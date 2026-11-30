@@ -1975,3 +1975,16 @@ Chromium; CI is the check for the other two.
   axe rounds it under 4.5 depending on the fill — and 3.96 : 1 with sunset. Chromium's scan never flagged it (12
   runs in a row). The current label is accent-strong now (5.83 : 1 blue, 5.20 : 1 sunset; dark mode was already
   5.8+).
+- **The tests** (`test(e2e)`):
+  - Review notes asked for the `clipboard-read` / `clipboard-write` permissions, which only Chromium knows —
+    WebKit and Firefox refused to open the page, so all five tests failed. Now the permissions are Chromium's
+    only, and the tests read what the app hands to `navigator.clipboard.writeText` (recorded by an init script,
+    in every browser). Chromium also writes to the real clipboard, and the Copy for AI test checks the two match.
+  - The classic-scrollbar line-number test runs on Chromium only: `--hide-scrollbars` is a Chromium switch, and
+    Playwright's WebKit and Firefox draw no classic scrollbar to test with. The CRLF test runs everywhere.
+  - The Mermaid "drawn before it's scrolled to" test placed the diagram with one-line paragraphs counted at 44 px
+    each. Firefox's are shorter, so the diagram landed on screen and the "not on screen yet" check failed. The
+    paragraph height is now measured first, in another tab (in the same tab the editor's preview would draw the
+    diagram first), and the diagram is placed ~300 px below the fold.
+  - The demo test waited 5 s (the default) for the suggestion bar, which rises ~4.6 s into the film, after the
+    demo's lazy chunk has loaded. WebKit on CI missed it once; the wait is 10 s now.

@@ -20,7 +20,21 @@ async function addNote(page: Page, section: string, text: string) {
   await page.keyboard.press('ControlOrMeta+Enter')
 }
 
-test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
+// The clipboard permissions exist in Chromium only (WebKit and Firefox reject their names, CI 2026-11-29). So the copied
+// text is read from what the app hands to navigator.clipboard.writeText, in every browser; Chromium also writes it to
+// the real clipboard, and the Copy for AI test checks that the two match there.
+test.use({ permissions: async ({ browserName }, provide) => provide(browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : []) })
+test.beforeEach(async ({ page, browserName }) => {
+  await page.addInitScript((real) => {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard)
+    navigator.clipboard.writeText = (text: string) => {
+      ;(window as unknown as { copied: string }).copied = text
+      return real ? write(text) : Promise.resolve()
+    }
+  }, browserName === 'chromium')
+})
+
+const copied = (page: Page) => page.evaluate(() => (window as unknown as { copied?: string }).copied ?? '')
 
 test('add, edit and delete notes on sections; they stay with the document after a reload', async ({ page }) => {
   await page.goto('/')
@@ -52,24 +66,26 @@ test('add, edit and delete notes on sections; they stay with the document after 
   await expect(page.getByText('1 review note', { exact: true })).toBeVisible()
 })
 
-test('Copy for AI: the instruction, the document, each section with its path, lines and notes', async ({ page }) => {
+test('Copy for AI: the instruction, the document, each section with its path, lines and notes', async ({ page, browserName }) => {
   await page.goto('/')
   await newDocument(page, DOC)
   await openOutline(page)
   await addNote(page, 'Exam facts', 'Confirm the cost.')
   await page.getByRole('button', { name: 'Copy for AI' }).click()
   await expect(page.getByText('Copied — paste it into your AI chat.')).toBeVisible()
-  const copied = await page.evaluate(() => navigator.clipboard.readText())
-  expect(copied).toContain('Revise this Markdown document using my review notes below.')
-  expect(copied).toContain('1. § Guide › Exam facts (lines 5–8)\n   - Confirm the cost.')
-  expect(copied).not.toContain('```markdown')
+  const prompt = await copied(page)
+  expect(prompt).toContain('Revise this Markdown document using my review notes below.')
+  expect(prompt).toContain('1. § Guide › Exam facts (lines 5–8)\n   - Confirm the cost.')
+  expect(prompt).not.toContain('```markdown')
+  if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(prompt)
 
   // Options: the section's text, and only the changed sections.
   await page.getByRole('button', { name: 'Copy options' }).click()
   await page.getByLabel('Include each section’s text').check()
   await page.getByLabel('Ask for only the changed sections').check()
   await page.getByRole('button', { name: 'Copy for AI' }).click()
-  const withText = await page.evaluate(() => navigator.clipboard.readText())
+  await expect.poll(() => copied(page)).not.toBe(prompt)
+  const withText = await copied(page)
   expect(withText).toContain('   ```markdown\n   ## Exam facts')
   expect(withText).toContain('Reply with only the sections you changed')
 })
@@ -102,7 +118,7 @@ test('the palette: add a note at the caret’s section, then copy them', async (
   await field.fill('Shorter.')
   await page.keyboard.press('ControlOrMeta+Enter')
   await palette(page, 'copy review notes')
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('§ Guide › Domains')
+  await expect.poll(() => copied(page)).toContain('§ Guide › Domains')
 })
 
 test('notes go with their document: removed from Recent, its notes are gone', async ({ page }) => {

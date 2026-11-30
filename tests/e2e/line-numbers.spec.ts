@@ -18,7 +18,9 @@ function wrappingDocument(): string {
   return lines.join('\n')
 }
 
-test('line numbers stay on their lines at any width, with a classic scrollbar at 125 % zoom', async ({ page }) => {
+test('line numbers stay on their lines at any width, with a classic scrollbar at 125 % zoom', async ({ page, browserName }) => {
+  // `--hide-scrollbars` is a Chromium switch; Playwright's WebKit and Firefox draw no classic scrollbar to test with.
+  test.skip(browserName !== 'chromium', 'classic scrollbars: Chromium only')
   await page.setViewportSize({ width: 1152, height: 900 })
   await page.goto('/')
   await newDocument(page, wrappingDocument())

@@ -8,7 +8,8 @@ test('the demo plays its three scenes — the download notice included — and P
   const caption = page.getByText('Paste a CSV. Get a table.')
   await expect(caption).toBeVisible()
   // The real suggestion bar, then the real notice: Rules + AI asks before downloading, in the demo too.
-  await expect(page.locator('[inert]').getByText('Convert CSV to Markdown table')).toBeVisible()
+  // The bar rises ~4.6 s into the film (SCRIPT), after the lazy chunk loads — past the 5 s default on a slow runner.
+  await expect(page.locator('[inert]').getByText('Convert CSV to Markdown table')).toBeVisible({ timeout: 10_000 })
   await expect(page.locator('[inert]').getByText('Download Marksage’s models?')).toBeVisible({ timeout: 22_000 })
   await expect(page.getByText('Turn on Rules + AI. It asks first.')).toBeVisible()
   await page.getByRole('button', { name: 'Pause', exact: true }).click()
