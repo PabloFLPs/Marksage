@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Check, ChevronDown, Cpu, Download, PowerOff, RotateCw, Sparkles, Zap } from 'lucide-react'
+import { useEffect, useRef, useState, type Ref } from 'react'
+import { AlertTriangle, Check, ChevronDown, Download, RotateCw, Sparkles } from 'lucide-react'
 import { Presence } from './motion'
+import { ASSIST_OPTIONS, assistButtonClass } from './assistParts'
 import type { AssistMode } from '../assist/types'
 import type { EngineStatus } from '../assist/useSmartAssist'
 import { useI18n } from '../hooks/useI18n'
@@ -34,11 +35,6 @@ function statusText(mode: AssistMode, status: EngineStatus, t: (k: MessageKey, v
   }
 }
 
-const OPTIONS: { id: AssistMode; icon: typeof Sparkles; disabled?: boolean }[] = [
-  { id: 'off', icon: PowerOff },
-  { id: 'heuristics', icon: Zap },
-  { id: 'model', icon: Cpu },
-]
 
 export function AssistToggle({ mode, status, onChange, onRetry, compact = false, noticeRequest = 0 }: AssistToggleProps) {
   const { t } = useI18n()
@@ -83,9 +79,9 @@ export function AssistToggle({ mode, status, onChange, onRetry, compact = false,
     else if (notice) confirmRef.current?.focus({ preventScroll: true })
   }, [open, notice])
 
-  const enabledIdx = OPTIONS.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0)
+  const enabledIdx = ASSIST_OPTIONS.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0)
   const openMenu = () => {
-    setFocus(Math.max(0, OPTIONS.findIndex((o) => o.id === mode)))
+    setFocus(Math.max(0, ASSIST_OPTIONS.findIndex((o) => o.id === mode)))
     setOpen(true)
   }
   const choose = (id: AssistMode) => {
@@ -135,34 +131,9 @@ export function AssistToggle({ mode, status, onChange, onRetry, compact = false,
             openMenu()
           }
         }}
-        className={`press group relative inline-flex items-center gap-1.5 rounded-md border ${compact ? 'h-9 w-9 justify-center' : 'h-8 px-2'} text-xs font-medium transition-colors ${
-          warn
-            ? 'border-amber-500 text-amber-700 hover:bg-amber-500/5 dark:border-amber-400 dark:text-amber-300'
-            : active || open
-            ? 'border-accent text-accent hover:bg-accent/5 dark:border-dark-accent dark:text-dark-accent dark:hover:bg-dark-accent/10'
-            : 'border-line text-ink hover:border-accent hover:text-accent dark:border-dark-line dark:text-dark-ink dark:hover:border-dark-accent dark:hover:text-dark-accent'
-        } bg-surface dark:bg-dark-surface-soft`}
+        className={assistButtonClass({ warn, active, open, compact })}
       >
-        {warn ? (
-          <AlertTriangle className="anim-pop h-3.5 w-3.5" />
-        ) : (
-          <Sparkles className={`hover-sparkle h-3.5 w-3.5 ${loading ? 'animate-pulse' : ''}`} />
-        )}
-        {loading && (
-          // Download progress along the bottom edge — on phones too, where the button is icon-only.
-          <span aria-hidden className="pointer-events-none absolute inset-x-1 bottom-0.5 h-0.5 overflow-hidden rounded-full bg-accent/15 dark:bg-dark-accent/20">
-            <span
-              className="block h-full origin-left rounded-full bg-accent transition-transform duration-200 dark:bg-dark-accent"
-              style={{ transform: `scaleX(${pct != null ? pct / 100 : 0.15})` }}
-            />
-          </span>
-        )}
-        {!compact && (
-          <>
-            <span className="tabular-nums">Assist: {shortLabel}</span>
-            <ChevronDown className={`h-3 w-3 opacity-60 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
-          </>
-        )}
+        <AssistButtonFace warn={warn} loading={loading} pct={pct} shortLabel={shortLabel} compact={compact} open={open} />
       </button>
 
       <Presence
@@ -210,74 +181,22 @@ export function AssistToggle({ mode, status, onChange, onRetry, compact = false,
             </p>
           )}
           {notice ? (
-            <div className="anim-rise px-2.5 pb-1.5 pt-0.5">
-              <p className="flex items-center gap-2 text-sm font-medium text-ink dark:text-dark-ink">
-                <Download className="h-4 w-4 text-accent dark:text-dark-accent" />
-                {t('assist.notice.title')}
-              </p>
-              <p className="mt-2 text-xs leading-5 text-ink-muted dark:text-dark-ink-muted">{t('assist.notice.body')}</p>
-              <p className="mt-1.5 text-xs leading-5 text-ink-muted dark:text-dark-ink-muted">{t('assist.notice.remove')}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button
-                  ref={confirmRef}
-                  type="button"
-                  onClick={confirmModel}
-                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-white transition-colors hover:bg-accent-strong dark:bg-dark-accent dark:text-dark-surface dark:hover:bg-dark-accent-strong"
-                >
-                  {t('assist.notice.confirm')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNotice(false)}
-                  className="inline-flex min-h-9 items-center rounded-md px-3 text-xs text-ink-muted transition-colors hover:text-ink dark:text-dark-ink-muted dark:hover:text-dark-ink"
-                >
-                  {t('assist.notice.cancel')}
-                </button>
-              </div>
-            </div>
+            <AssistNotice confirmRef={confirmRef} onConfirm={confirmModel} onCancel={() => setNotice(false)} />
           ) : (
           <div className="anim-stagger flex flex-col">
-            {OPTIONS.map((o, i) => {
-              const Icon = o.icon
-              const selected = o.id === mode
-              return (
-                <button
-                  key={o.id}
-                  ref={(el) => {
-                    itemRefs.current[i] = el
-                  }}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={selected}
-                  disabled={o.disabled}
-                  tabIndex={focus === i ? 0 : -1}
-                  onClick={() => choose(o.id)}
-                  onMouseEnter={() => !o.disabled && setFocus(i)}
-                  className={`flex min-h-11 items-center gap-3 rounded-md px-2.5 py-2 text-left outline-none transition-colors md:min-h-0 ${
-                    o.disabled
-                      ? 'cursor-not-allowed opacity-50'
-                      : focus === i
-                        ? 'bg-surface-soft dark:bg-dark-surface-raised'
-                        : ''
-                  }`}
-                >
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
-                      selected
-                        ? 'bg-accent text-white dark:bg-dark-accent dark:text-dark-surface'
-                        : 'bg-surface-soft text-ink-muted dark:bg-dark-surface-raised dark:text-dark-ink-muted'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-ink dark:text-dark-ink">{t(`assist.short.${o.id}`)}</span>
-                    <span className="block text-[11px] text-ink-muted dark:text-dark-ink-muted">{t(`assist.desc.${o.id}`)}</span>
-                  </span>
-                  {selected && <Check className="anim-pop h-4 w-4 shrink-0 text-accent dark:text-dark-accent" />}
-                </button>
-              )
-            })}
+            {ASSIST_OPTIONS.map((o, i) => (
+              <AssistOption
+                key={o.id}
+                option={o}
+                selected={o.id === mode}
+                focused={focus === i}
+                buttonRef={(el) => {
+                  itemRefs.current[i] = el
+                }}
+                onClick={() => choose(o.id)}
+                onMouseEnter={() => !o.disabled && setFocus(i)}
+              />
+            ))}
           </div>
           )}
         </div>
@@ -285,3 +204,125 @@ export function AssistToggle({ mode, status, onChange, onRetry, compact = false,
     </div>
   )
 }
+
+// The pieces below are shared with the start screen's demo (HomeDemo), which plays them without touching settings —
+// so the demo shows the real button, menu and notice, and can't drift from them.
+
+
+/** What the Assist button shows: icon, download progress, "Assist: …" and the chevron. */
+export function AssistButtonFace({ warn, loading, pct, shortLabel, compact, open }: { warn: boolean; loading: boolean; pct: number | null; shortLabel: string; compact: boolean; open: boolean }) {
+  return (
+    <>
+      {warn ? (
+        <AlertTriangle className="anim-pop h-3.5 w-3.5" />
+      ) : (
+        <Sparkles className={`hover-sparkle h-3.5 w-3.5 ${loading ? 'animate-pulse' : ''}`} />
+      )}
+      {loading && (
+        // Download progress along the bottom edge — on phones too, where the button is icon-only.
+        <span aria-hidden className="pointer-events-none absolute inset-x-1 bottom-0.5 h-0.5 overflow-hidden rounded-full bg-accent/15 dark:bg-dark-accent/20">
+          <span
+            className="block h-full origin-left rounded-full bg-accent transition-transform duration-200 dark:bg-dark-accent"
+            style={{ transform: `scaleX(${pct != null ? pct / 100 : 0.15})` }}
+          />
+        </span>
+      )}
+      {!compact && (
+        <>
+          <span className="tabular-nums">Assist: {shortLabel}</span>
+          <ChevronDown className={`h-3 w-3 opacity-60 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        </>
+      )}
+    </>
+  )
+}
+
+/** First pick of Rules + AI: what gets downloaded and stored, before doing it. */
+export function AssistNotice({ confirmRef, onConfirm, onCancel }: { confirmRef?: Ref<HTMLButtonElement>; onConfirm?: () => void; onCancel?: () => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="anim-rise px-2.5 pb-1.5 pt-0.5">
+      <p className="flex items-center gap-2 text-sm font-medium text-ink dark:text-dark-ink">
+        <Download className="h-4 w-4 text-accent dark:text-dark-accent" />
+        {t('assist.notice.title')}
+      </p>
+      <p className="mt-2 text-xs leading-5 text-ink-muted dark:text-dark-ink-muted">{t('assist.notice.body')}</p>
+      <p className="mt-1.5 text-xs leading-5 text-ink-muted dark:text-dark-ink-muted">{t('assist.notice.remove')}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          ref={confirmRef}
+          type="button"
+          onClick={onConfirm}
+          className="press inline-flex min-h-9 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-white transition-colors hover:bg-accent-strong dark:bg-dark-accent dark:text-dark-surface dark:hover:bg-dark-accent-strong"
+        >
+          {t('assist.notice.confirm')}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="inline-flex min-h-9 items-center rounded-md px-3 text-xs text-ink-muted transition-colors hover:text-ink dark:text-dark-ink-muted dark:hover:text-dark-ink"
+        >
+          {t('assist.notice.cancel')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+type AssistOptionDef = (typeof ASSIST_OPTIONS)[number]
+
+/** One mode in the menu: icon, name, what it does, ✓ on the current one. */
+export function AssistOption({
+  option,
+  selected,
+  focused,
+  buttonRef,
+  onClick,
+  onMouseEnter,
+}: {
+  option: AssistOptionDef
+  selected: boolean
+  focused: boolean
+  buttonRef?: (el: HTMLButtonElement | null) => void
+  onClick?: () => void
+  onMouseEnter?: () => void
+}) {
+  const { t } = useI18n()
+  const o = option
+  const Icon = o.icon
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      role="menuitemradio"
+      aria-checked={selected}
+      disabled={o.disabled}
+      tabIndex={focused ? 0 : -1}
+      onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      className={`flex min-h-11 items-center gap-3 rounded-md px-2.5 py-2 text-left outline-none transition-colors md:min-h-0 ${
+        o.disabled
+          ? 'cursor-not-allowed opacity-50'
+          : focused
+            ? 'bg-surface-soft dark:bg-dark-surface-raised'
+            : ''
+      }`}
+    >
+      <span
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
+          selected
+            ? 'bg-accent text-white dark:bg-dark-accent dark:text-dark-surface'
+            : 'bg-surface-soft text-ink-muted dark:bg-dark-surface-raised dark:text-dark-ink-muted'
+        }`}
+      >
+        <Icon className="h-3.5 w-3.5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm text-ink dark:text-dark-ink">{t(`assist.short.${o.id}`)}</span>
+        <span className="block text-[11px] text-ink-muted dark:text-dark-ink-muted">{t(`assist.desc.${o.id}`)}</span>
+      </span>
+      {selected && <Check className="anim-pop h-4 w-4 shrink-0 text-accent dark:text-dark-accent" />}
+    </button>
+  )
+}
+

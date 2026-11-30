@@ -1826,7 +1826,7 @@ production build, Long Animation Frames and a CPU profile), not guessed:
   the preview mounts again). E2E: a diagram 1.25 screens down is drawn before it's scrolled to (failed before), and
   comes back without a loading box when the editor opens.
 
-## 46. Line numbers off their lines (2026-11-26 → 27)
+## 46. Line numbers off their lines, and the start screen's demo (2026-11-26 → 27)
 
 Pablo opened a 617-line study guide (written by an AI, saved with Windows line endings) and saw the editor's line
 numbers drawn over each other ("blurred": 106 over 108) and rows away from their lines; changing the page zoom moved
@@ -1845,3 +1845,68 @@ them. Two causes, both reproduced before fixing — neither showed on the docume
   with no height, so its number printed over the next one: 143 of the guide's 617 lines. Line endings now become LF
   where text comes in (`unixLineEndings`: files, paste / drop / clipboard, the stored document and Recent), never per
   keystroke. Export writes LF, as it already did after any edit. Unit tests; E2E opens a CRLF file (failed before).
+
+**The start screen's demo** (`feat(start)`). Pablo wanted a demo on the start screen showing Smart Assist and how
+to turn on Rules + AI. A video was weighed against a fake-UI animation; the choice was neither: the demo plays the
+app's *own* components (`HomeDemo.tsx`) — the real `SuggestionBar`, and the Assist button, menu rows and download
+notice, split out of `AssistToggle` (`AssistButtonFace`, `AssistOption`, `AssistNotice`, `assistParts.ts`) — from a
+script of frames. It speaks the user's language, follows the theme, stays sharp at any size, weighs 3 KB gzip (its
+own lazy chunk; the start screen's first load doesn't pay for it), and can't drift from the UI it shows. Three
+scenes: a pasted CSV → "Convert CSV to Markdown table" → Tab; Assist → Rules + AI → **the download notice, shown on
+purpose (Pablo: "for honesty" — the real app asks first)** → the models load; an unlabeled code block → "Add language
+“ts”" with the model's ✦ → Tab. The editor scrolls the code up above the bar, as the real one does. It's `inert`
+(nothing in it can be focused or clicked) with one screen-reader line, touches no settings or storage, plays only
+while on screen in a visible tab, has Pause and Replay (WCAG 2.2.2: anything moving over 5 s can be paused), and with
+reduced motion it shows its last frame and waits for Play. Placed under the tagline, above "Try it on a sample
+document", as a test of the start screen's balance. E2E (`home-demo.spec.ts`): the scenes and the notice, Pause,
+no focus inside, no storage touched, reduced motion.
+
+Pablo's first look (2026-11-28): the pointer's actions had no feedback, and it went too fast — he had to watch it
+twice to follow it. Two rounds didn't pass his bar (key caps and a click ring; then a touch point gliding around),
+and the brief became "something an Apple UI designer or QA would approve". The demo is now directed like a product
+film:
+
+- **A headline per scene** above the stage — "Paste a CSV. Get a table." / "Turn on Rules + AI. It asks first." /
+  "Code without a language? It knows." (EN + PT-BR) — cross-fading between scenes; the step dots below are a pill.
+- **A camera.** Every frame can aim it (`shot`: a target and a zoom): it eases in on the line being pasted into,
+  follows the suggestion bar as it rises, closes in on the Assist button, pulls back to read the notice, and returns
+  to the whole view. Targets are measured in the camera's own layout (offsets, so its transform doesn't count), and
+  the zoom is fitted so the subject is never cropped — a wide bar stays whole, and on a phone, where the notice is
+  taller than the stage, the camera pulls back below 1 to keep its button in frame.
+- **Touches, not a cursor**, as iOS's "show touches" draws them: a touch appears where the finger lands, presses (the
+  control under it presses too), lifts with a ripple and is gone (`.demo-tap`, 560 ms). Nothing travels across the
+  screen between taps. Touches are drawn on the stage, not inside the zoomed camera, at the camera's final position.
+- **The edit menu for paste**: a tap on the line, the system's "Paste" callout, a tap on it; the text then arrives line
+  by line (`.demo-line-in`, staggered). Lines that change cross-fade in; nothing jumps.
+- **One easing** for every move — iOS's sheet curve, `cubic-bezier(0.32, 0.72, 0, 1)` — and every result holds long
+  enough to read. The loop (~30 s) fades the stage out before it starts again.
+
+Pablo's review of that cut (2026-11-29), frame by frame, and what changed:
+
+- Zoomed on the text, a sliver of the file's header (the name, its bottom border) showed at the top edge. On text
+  shots the camera now keeps the header out of the frame entirely when the zoom leaves room for it.
+- The suggestion bar appeared in the middle of the stage: the "never crop" fit had dropped the zoom just under 1 for
+  the full-width bar, and below 1 the camera re-centered on it. Below 1 is now only for a subject that can't fit
+  even at 1 (the notice on a phone) — and then the camera pulls back with the top of the view pinned, so the header
+  and the Assist button stay whole; the bar stays at the bottom, where it lives.
+- Zoomed on the Assist button, a lone "|" — the end of a table row cut by the frame — read as a glitch; with the
+  menu, the button's border and bits of Markdown were cut at the edges. A spotlight now: on the Assist button the
+  document fades out of the picture; with the menu open the camera stays on the whole view and the document dims
+  behind it, as a sheet's backdrop does. The menu is wider (26rem), so the notice fits the stage on a laptop — in
+  English; in PT-BR it's longer and its buttons were still cut at the bottom, so a shot that asks for its subject
+  whole (zoom 1) pulls back whenever the subject runs past the stage.
+- **Scenes can be picked.** The step dots became buttons — "CSV → table", "Rules + AI", "Code language" (EN +
+  PT-BR) — that start their scene (each begins from where the film is at that point: the table already there, Rules
+  + AI already on for scene 3); the current one fills as it plays, like a story's progress bar. Replay restarts the
+  current scene. The scenes are found in the script, so a fourth gets its button by itself.
+
+**The start screen's layout** (same day). With the demo under the tagline, the drop box — Open / Paste / Start
+writing — sat below it, out of view, and Recent competed with both. A first answer split the screen by state into
+side-by-side columns (demo | actions on a first visit, actions | Recent when returning); Pablo preferred everything
+stacked — columns that rearranged themselves by state "felt like a Transformer". Now one column, always in the same
+order: what Marksage is, the demo, the sample and the story, the ways to open a file, Recent. (A compact drop box
+with the three buttons in a row lasted a day: Pablo preferred the original — the big dashed box, the buttons one
+above the other — and the column stays max-w-xl, so the pitch takes three lines, not four.) The only difference by state: on a first visit (nothing in Recent) the demo plays; when
+returning it's one click away ("See Smart Assist in action", `aria-expanded`), so Open / Paste and Recent come up
+first. At 1440 × 900 a first visit shows the demo and the top of the drop box. E2E: both states, the order, the
+buttons stacked, the demo's toggle, picking and replaying a scene.

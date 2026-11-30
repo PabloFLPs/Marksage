@@ -40,8 +40,24 @@ src/
                           The mirror's width is the textarea's content box + padding, to the fraction of a pixel (also for
                           `editorLineTops`, via `textBoxWidth`) — never `clientWidth`, which rounds: with a classic scrollbar
                           at a page zoom the numbers drifted rows off their lines (`tests/e2e/line-numbers.spec.ts`).
-    EmptyState.tsx        start screen (<main>, the page's h1): tagline + one line on what Marksage is, Try it on a sample
-                          document (lib/sampleDocument) and the story link, then Open / Paste / Start writing, Privacy link
+    EmptyState.tsx        start screen (<main>, the page's h1): tagline + one line on what Marksage is, the Smart Assist
+                          demo (HomeDemo, lazy), Try it on a sample document (lib/sampleDocument) and the story link,
+                          Open / Paste / Start writing (one above the other, in the dashed drop box), Privacy link,
+                          Recent — one column (max-w-xl, so the pitch takes 3 lines), always in this order. First visit
+                          (Recent empty): the demo plays; returning: it's behind "See Smart Assist in action", so
+                          Open / Paste and Recent come up first
+    HomeDemo.tsx          the start screen's demo: three scenes (CSV → table; Assist → Rules + AI, its download notice shown
+                          on purpose; an unlabeled fence gets "ts" ✦) played with the real SuggestionBar and AssistToggle's
+                          parts (AssistButtonFace / AssistOption / AssistNotice, `assistParts.ts`) — a script of frames, no
+                          settings or storage touched. Directed like a product film: a headline per scene, a camera
+                          (`shot`: zoom on a target, fitted so it's never cropped — below 1 on a phone for the notice),
+                          touches as iOS's "show touches" (`.demo-tap`: land, press — the control too, `.demo-pressed` —,
+                          ripple, gone; nothing travels between taps), the edit menu's "Paste" callout, lines that arrive
+                          one by one, one easing (iOS's sheet curve); on the text the header leaves the frame, on the
+                          Assist button the document fades out, under the menu it dims. Scene buttons (found in the
+                          script: a new `step` gets one, with `demo.stepN` / `demo.sceneN`) start a scene and fill as it
+                          plays; Replay restarts the current one. `inert` + one sr-only line; plays only on screen;
+                          Pause (WCAG 2.2.2); reduced motion = the last frame + Play
     PageLoad.tsx          <PageLoading> + <PageLoadBoundary> (Try again / Back) for lazily loaded pages
     motion.tsx            <Presence> (exit animations) and <CollapseX> (toolbar width collapse)
     AboutPage.tsx         feature docs + Appearance (app icon, key style) — keep in sync with features
