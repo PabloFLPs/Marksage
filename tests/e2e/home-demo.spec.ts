@@ -55,13 +55,21 @@ test('returning (something in Recent): Open and Recent first, the demo one click
   await page.addInitScript(() =>
     localStorage.setItem('marksage:history', JSON.stringify([{ id: 'a', filename: 'guide.md', content: '# Guide', savedContent: '# Guide', updatedAt: Date.now() }])),
   )
-  await page.setViewportSize({ width: 1280, height: 800 })
+  // 1440 × 900, as the first visit: with the sample, the story and the toggle one above the other, Recent's first
+  // entry sits ~100 px under the fold at 1280 × 800.
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Open a .md file' })).toBeInViewport()
   await expect(page.getByRole('button', { name: /guide\.md/ }).first()).toBeInViewport()
   await expect(page.locator('[inert]')).toHaveCount(0)
   const watch = page.getByRole('button', { name: 'See Smart Assist in action' })
   await expect(watch).toHaveAttribute('aria-expanded', 'false')
+  // The sample, the story and the demo's toggle: one above the other.
+  const [sample, story, toggle] = await Promise.all(
+    [page.getByRole('button', { name: 'Try it on a sample document' }), page.getByRole('button', { name: /The story/ }), watch].map((b) => b.boundingBox()),
+  )
+  expect(story!.y).toBeGreaterThan(sample!.y + sample!.height - 1)
+  expect(toggle!.y).toBeGreaterThan(story!.y + story!.height - 1)
   await watch.click()
   await expect(page.locator('[inert]').getByText('pricing.md')).toBeVisible()
   await page.getByRole('button', { name: 'Hide the demo' }).click()

@@ -92,8 +92,10 @@ export function EmptyState({ isDragging, onOpenFile, onPaste, onNew, isTouch, on
       </p>
     </div>
   )
+  // One above the other (Pablo, 2026-11-29): in a row, the wider column fit the sample and the story side by side,
+  // and "See Smart Assist in action" wrapped alone under them.
   const links = (extra?: ReactNode) => (
-    <div className="flex flex-wrap items-center justify-center gap-1">
+    <div className="flex flex-col items-center gap-1">
       <button
         type="button"
         onClick={onTrySample}

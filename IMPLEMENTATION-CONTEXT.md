@@ -1911,6 +1911,11 @@ returning it's one click away ("See Smart Assist in action", `aria-expanded`), s
 first. At 1440 × 900 a first visit shows the demo and the top of the drop box. E2E: both states, the order, the
 buttons stacked, the demo's toggle, picking and replaying a scene.
 
+Same evening: in the max-w-xl column the sample button and the story link sat side by side, and when returning "See
+Smart Assist in action" wrapped alone under them (PT-BR). They're one above the other again, as in the narrower
+column before. Returning, Recent's first entry is now ~100 px under the fold at 1280 × 800 (in view at 1440 × 900,
+where the E2E checks it, with the three stacked).
+
 ## 47. Review notes (2026-11-28)
 
 The idea came from a 617-line study guide written by an AI (Opus): Marksage's Document tab found nothing worth a

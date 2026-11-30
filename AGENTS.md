@@ -41,7 +41,8 @@ src/
                           `editorLineTops`, via `textBoxWidth`) — never `clientWidth`, which rounds: with a classic scrollbar
                           at a page zoom the numbers drifted rows off their lines (`tests/e2e/line-numbers.spec.ts`).
     EmptyState.tsx        start screen (<main>, the page's h1): tagline + one line on what Marksage is, the Smart Assist
-                          demo (HomeDemo, lazy), Try it on a sample document (lib/sampleDocument) and the story link,
+                          demo (HomeDemo, lazy), Try it on a sample document (lib/sampleDocument), the story link and
+                          (returning) the demo's toggle, one above the other,
                           Open / Paste / Start writing (one above the other, in the dashed drop box), Privacy link,
                           Recent — one column (max-w-xl, so the pitch takes 3 lines), always in this order. First visit
                           (Recent empty): the demo plays; returning: it's behind "See Smart Assist in action", so
