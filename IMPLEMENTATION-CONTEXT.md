@@ -2057,8 +2057,9 @@ three Mermaid tests at 6 workers, all pass.
 **Found on the way — Mermaid 12 lays out every flowchart with ELK.** Its default config is `layout: "elk"`, so the
 first diagram downloads and compiles `elk-*.js`, 1.46 MB of the ~2.2 MB Mermaid fetches. With `layout: 'dagre'`:
 first diagram ~930 → ~320 ms, its long tasks ~155 → ~50 ms, the JS fetched ~1.7 MB → under 0.4 MB. Edges then
-curve (the `curve: 'basis'` set here) instead of ELK's right angles. A change to how every diagram looks, so it's
-Pablo's call; not done.
+curve (the `curve: 'basis'` set here) instead of ELK's right angles. Same flowchart side by side: ELK routes the
+edges in straight segments with right-angle turns, dagre draws them as smooth curves; boxes and order are alike.
+Pablo's call (2026-11-30): keep ELK — he prefers the right angles. Dagre stays an option in ROADMAP §4.
 
 The perf test (`typing on a 400-section document`) fails at 4 workers on 2 CPUs: it measures key latency, and
 four browsers on two cores is not the machine its budget is for. Not a flake; left as is.

@@ -163,6 +163,14 @@ Review notes (shipped 2026-11-28, IMPLEMENTATION-CONTEXT §47) — next steps:
 - **"+ Note" on the preview's headings**, next to the Outline's.
 - **Bring the AI's reply back:** paste the revised document and see, note by note, what changed (accept / reject).
 
+Diagrams — an option, not planned (Pablo, 2026-11-30: he prefers ELK's right angles, so ELK stays):
+
+- **Mermaid with dagre instead of ELK.** Mermaid 12's default is `layout: "elk"`, so the first flowchart fetches and
+  compiles `elk-*.js` (1.46 MB of the ~2.2 MB Mermaid loads). One line, `layout: 'dagre'` in `mm.initialize`
+  (`MermaidView.tsx`): first diagram ~930 → ~320 ms, its long tasks ~155 → ~50 ms, JS fetched ~1.7 MB → under 0.4 MB
+  (Chromium, sandbox, 2026-11-30). Edges then curve (`curve: 'basis'`) instead of turning at right angles.
+  IMPLEMENTATION-CONTEXT §50 has the measurements and how the two look side by side.
+
 Open from the launch QA (2026-11-09, majors; the report's minors and nits are in Pablo's notes):
 
 - **Smart paste on logs (D06):** a stack trace or `git status` is offered "Convert to Markdown list", and docker
