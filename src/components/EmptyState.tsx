@@ -49,10 +49,13 @@ export function EmptyState({ isDragging, onOpenFile, onPaste, onNew, isTouch, on
   }
 
   // The ways to open a file: drop, or the three buttons one above the other (Pablo, 2026-11-29: he preferred this to a
-  // compact row).
+  // compact row). Two widths line the whole column up (2026-11-30): boxes (pitch, demo, this drop box, Recent) are
+  // max-w-xl; filled buttons (Try it on a sample document, Open / Paste / Start writing) are max-w-xs — the sample's
+  // longest label (PT-BR, ~308 px) fits it. On narrow phones the drop box's inset (2 px border + p-4 each side, 2.25rem)
+  // caps its buttons first, so the sample takes the same inset and the two stay one width.
   const actions = (
     <div
-      className={`flex w-full max-w-md flex-col items-center rounded-xl border-2 border-dashed p-6 text-center sm:p-10 transition-all duration-200 ${
+      className={`flex w-full max-w-xl flex-col items-center rounded-xl border-2 border-dashed p-4 text-center sm:p-10 transition-all duration-200 ${
         isDragging
           ? 'scale-[1.02] border-accent bg-accent/5 dark:border-dark-accent dark:bg-dark-accent/10'
           : 'border-line dark:border-dark-line'
@@ -65,7 +68,7 @@ export function EmptyState({ isDragging, onOpenFile, onPaste, onNew, isTouch, on
         {isDragging ? t('empty.dropHere') : isTouch ? t('empty.titleTouch') : t('empty.drop')}
       </p>
       {!isTouch && <p className="mt-1 text-xs text-ink-muted dark:text-dark-ink-muted">{t('empty.or')}</p>}
-      <div className="mt-4 flex w-full max-w-[220px] flex-col gap-2">
+      <div className="mt-4 flex w-full max-w-xs flex-col gap-2">
         <button type="button" onClick={onOpenFile} className="tap press inline-flex w-full items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent dark:border-dark-line dark:bg-dark-surface-soft dark:text-dark-ink dark:hover:border-dark-accent dark:hover:text-dark-accent">
           <FolderOpen className="h-4 w-4" />
           {t('empty.open')}
@@ -95,11 +98,11 @@ export function EmptyState({ isDragging, onOpenFile, onPaste, onNew, isTouch, on
   // One above the other (Pablo, 2026-11-29): in a row, the wider column fit the sample and the story side by side,
   // and "See Smart Assist in action" wrapped alone under them.
   const links = (extra?: ReactNode) => (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex w-full flex-col items-center gap-1">
       <button
         type="button"
         onClick={onTrySample}
-        className="tap press group inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-strong dark:bg-dark-accent dark:text-dark-surface dark:hover:bg-dark-accent-strong"
+        className="tap press group inline-flex w-full max-w-[min(20rem,calc(100%_-_2.25rem))] items-center justify-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-strong dark:bg-dark-accent dark:text-dark-surface dark:hover:bg-dark-accent-strong"
       >
         <Sparkles className="hover-sparkle h-4 w-4" /> {t('empty.trySample')}
       </button>

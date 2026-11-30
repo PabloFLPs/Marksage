@@ -44,7 +44,9 @@ src/
                           demo (HomeDemo, lazy), Try it on a sample document (lib/sampleDocument), the story link and
                           (returning) the demo's toggle, one above the other,
                           Open / Paste / Start writing (one above the other, in the dashed drop box), Privacy link,
-                          Recent — one column (max-w-xl, so the pitch takes 3 lines), always in this order. First visit
+                          Recent — one column, always in this order, on two widths: boxes (pitch, demo, drop box,
+                          Recent) max-w-xl, so the pitch takes 3 lines; filled buttons (the sample, Open / Paste / Start
+                          writing) max-w-xs, the drop box p-4 on phones and the sample inset like it, so they match at any width. First visit
                           (Recent empty): the demo plays; returning: it's behind "See Smart Assist in action", so
                           Open / Paste and Recent come up first
     HomeDemo.tsx          the start screen's demo: three scenes (CSV → table; Assist → Rules + AI, its download notice shown

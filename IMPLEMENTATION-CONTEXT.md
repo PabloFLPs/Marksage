@@ -1988,3 +1988,22 @@ Chromium; CI is the check for the other two.
     diagram first), and the diagram is placed ~300 px below the fold.
   - The demo test waited 5 s (the default) for the suggestion bar, which rises ~4.6 s into the film, after the
     demo's lazy chunk has loaded. WebKit on CI missed it once; the wait is 10 s now.
+
+## 49. The start screen on two widths (2026-11-30)
+
+Pablo's screenshot: the column didn't line up. The pitch, the demo and Recent were 576 px wide (max-w-xl), the drop
+box 448 px (max-w-md); the sample button sized to its label (238 px EN, 308 px PT-BR) and Open / Paste / Start
+writing were 220 px. Five widths, all centered, so no edge repeated.
+
+- **Boxes are max-w-xl**: the drop box joined the pitch, the demo and Recent (425 → 1001 px at 1440 px wide).
+- **Filled buttons are max-w-xs** (320 px): the sample and the drop box's three (553 → 873 px). The sample's
+  longest label, PT-BR's "Testar com um documento de exemplo" (~308 px), fits. Its links column became `w-full`,
+  or the button shrank to the widest link.
+- **The story and the demo's toggle stay text links** sized to their labels: full-width ghost links would read as
+  buttons, and they're centered under the sample.
+- **Phones**: the drop box is p-4 (was p-6), so its buttons reach 320 px in a 357 px column; sm:p-10 above that is
+  unchanged. Narrower than that, its inset (2 px border + p-4 a side, 2.25rem) caps them first, so the sample's
+  max width is `min(20rem, 100% − 2.25rem)`: at 390 px both are 299 px, at 360 px both 269 px.
+
+Measured with the start screen returning, demo open (EN 1440, PT-BR 1440, PT-BR 412): every box and every filled
+button share their left and right edges.

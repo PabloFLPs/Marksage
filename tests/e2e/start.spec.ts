@@ -63,3 +63,30 @@ test('first load: only a stored document makes index.html ask for the document v
   await expect(page.getByRole('heading', { level: 1, name: 'The Markdown editor that notices.' })).toBeVisible()
   await expect.poll(() => later.some((u) => u.includes('DocumentView'))).toBe(true)
 })
+
+test('the start screen lines up on two widths: boxes share their edges, filled buttons share theirs', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('marksage:history', JSON.stringify([{ id: 'a', filename: 'guide.md', content: '# Guide', savedContent: '# Guide', updatedAt: Date.now() }])),
+  )
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'See Smart Assist in action' }).click()
+    const main = page.getByRole('main')
+    await expect(main.getByText('pricing.md')).toBeVisible()
+    // Boxes: the pitch, the demo's stage, the drop box, Recent.
+    const boxes = await Promise.all(
+      [main.locator('section p').first(), main.locator('.demo-camera').locator('..'), main.locator('.border-dashed'), main.locator('section').last()].map((l) => l.boundingBox()),
+    )
+    // Filled buttons: the sample, Open / Paste / Start writing.
+    const buttons = await Promise.all(
+      ['Try it on a sample document', 'Open a .md file', 'Paste Markdown', 'Start writing'].map((name) => main.getByRole('button', { name }).boundingBox()),
+    )
+    for (const group of [boxes, buttons]) {
+      for (const b of group) {
+        expect(Math.abs(b!.x - group[0]!.x), `left edge at ${width} px`).toBeLessThan(1)
+        expect(Math.abs(b!.width - group[0]!.width), `width at ${width} px`).toBeLessThan(1)
+      }
+    }
+  }
+})
