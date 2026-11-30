@@ -2151,3 +2151,26 @@ explanation, glossary, roadmap) — a study guide's sections fit none of them: "
 (about 4 weeks)", "Next actions" (a plan / checklist), "Useful links" (resources — a navigation heading, never
 typed), "Exam day", "Discounts". Pablo plans new section types, by retraining the section model; ROADMAP §4 lists
 the candidates from this guide.
+
+## 53. Review notes v1.1 (2026-11-30)
+
+Spec agreed with Pablo (his defaults throughout): three commits, smallest first — "+ Note" on the preview's headings,
+notes on a selection or a line, bringing the AI's reply back.
+
+### "+ Note" on the preview's headings
+
+- **What:** every rendered h1–h6 of a document's preview ends with a small "Note" pill (icon + label) — shown on
+  the heading's hover or the button's focus, always on touch screens (icon only, a 44 px hit area). Click: the
+  Outline tab opens with that section's note field focused (the palette's path). Once the section has notes, an
+  amber count badge stands there instead, always visible ("1 review note on this section"); it scrolls the
+  preview to the heading and shows the Outline, which keeps that section's row in view.
+- **How:** the preview caches its Markdown trees by their `components`, so the heading components never change
+  for notes. `HeadingNote` inside each heading reads `HeadingNotesContext` (counts by the heading's 0-based line,
+  `add`, `open` — provided by DocumentView) and re-renders alone. Its line: `data-line` − 1; in a long document
+  rendered in pieces, the piece's start (`PieceStartsContext`) + `data-rel-line` − 1.
+- **No text inside the button** — its label and count are CSS `content` from `data-label` / `data-count`, its name an
+  `aria-label` — so a heading's textContent (the anchor slug, every `toHaveText` on a heading) stays its own.
+- **Where not:** no context, no button — the docs pages, read-only documents. Not printed (`#print-root button`).
+- Tests: E2E — hover shows it, click → field focused → saved → the count badge, the heading's text unchanged; the
+  keyboard path; a 20,000+ character document (in pieces) puts the note on the right section; on a phone it shows
+  without hover. a11y scans pass (light, dark, every palette).

@@ -216,6 +216,10 @@ implied endorsement, the affiliation note stays (SMART-ASSIST §1.1).
   apart, "Attach to…"). "Copy for AI" = `notesPrompt` (EN / PT-BR instruction, path + lines, optional section text in
   a fence longer than any inside). Palette: `note-add`, `notes-copy`, `notes-show` through App's `notesApi` ref,
   which DocumentView fills. None on read-only documents (no `notes` prop). Options and the tip: `marksage:notes-*`.
+  Preview headings: `HeadingNote` (in every h1–h6 of MarkdownPreview) — "+ Note" / the count, from
+  `HeadingNotesContext` (DocumentView; counts by heading line, `add` / `open`), so the cached Markdown trees never
+  re-render for notes; in pieces, `PieceStartsContext` gives the line. No text inside (CSS `content`): a heading's
+  textContent (anchor slugs, tests) stays its own. No context, no button (docs pages, read-only).
   `explanation`, `glossary`, `roadmap` are heading-only (`HEADING_ONLY_TYPES`; `SECTION_TYPES` vs `MODEL_SECTION_TYPES`,
   see training/README.md). A new type needs: phrases in `sections.ts`, an icon (`sectionIcons.ts`), EN + PT labels,
   fixtures, the About count, and docs §3/§4.4 + MODELS §7/§8; a model type also a rebuild + retrain + new file version. The docs pages

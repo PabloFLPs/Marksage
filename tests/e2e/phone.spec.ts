@@ -38,3 +38,11 @@ test('the Suggestions count shows on a phone without opening the Outline', async
   await page.getByRole('button', { name: 'Preview', exact: true }).click()
   await expect(page.getByRole('group', { name: 'Outline and document insights' }).first().getByRole('button', { name: /^Suggestions \d+$/ })).toBeVisible()
 })
+
+test('on a touch screen, + Note shows on every preview heading, without hover', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('marksage:doc', JSON.stringify({ id: 't', filename: 't.md', content: '# Guide\n\nIntro.\n\n## Install\n\nRun it.\n' })))
+  await page.reload()
+  await page.getByRole('button', { name: 'Preview', exact: true }).click() // a phone opens a document in the editor
+  await expect(page.locator('.markdown-body h2').getByRole('button', { name: 'Add a review note to this section' })).toHaveCSS('opacity', '1')
+})

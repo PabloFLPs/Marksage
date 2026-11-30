@@ -451,4 +451,8 @@ export const pt: Partial<Record<keyof typeof en, string>> = {
   'palette.notesCopy': 'Copiar notas de revisão para a IA',
   'palette.notesShow': 'Mostrar notas de revisão',
   'notes.nothingToCopy': 'Ainda não há notas de revisão para copiar.',
+  'notes.headingAdd': 'Adicionar uma nota de revisão a esta seção',
+  'notes.headingAddShort': 'Nota',
+  'notes.headingCount': '{n} notas de revisão nesta seção',
+  'notes.headingCount.one': '1 nota de revisão nesta seção',
 }

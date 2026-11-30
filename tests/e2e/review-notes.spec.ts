@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { newDocument, palette } from './helpers'
+import { newDocument, openStoredInPreview, palette } from './helpers'
 
 // Review notes (lib/reviewNotes, components/ReviewNotes): notes on the Outline's sections, kept with the document,
 // handed to an AI with "Copy for AI".
@@ -132,4 +132,42 @@ test('notes go with their document: removed from Recent, its notes are gone', as
   await page.keyboard.press('ControlOrMeta+Shift+h')
   await page.getByRole('button', { name: /Remove/ }).first().click()
   await expect.poll(keys).toHaveLength(0)
+})
+
+test('+ Note on a preview heading: hover or keyboard, the field opens in the Outline, then the heading shows the count', async ({ page }) => {
+  await openStoredInPreview(page, DOC)
+  const heading = page.locator('.markdown-body h2', { hasText: 'Exam facts' })
+  const add = heading.getByRole('button', { name: 'Add a review note to this section' })
+  await expect(add).toHaveCSS('opacity', '0')
+  await heading.hover()
+  await expect(add).toHaveCSS('opacity', '1')
+  await add.click()
+  const nav = page.getByRole('navigation', { name: 'Outline' })
+  const field = nav.getByRole('textbox', { name: 'Add a note to “Exam facts”' })
+  await expect(field).toBeFocused()
+  await field.fill('Confirm the cost.')
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(heading.getByRole('button', { name: '1 review note on this section' })).toBeVisible()
+  // The heading's own text stays its own (anchors, tests): the button's label and count are CSS content.
+  await expect(heading).toHaveText('Exam facts')
+
+  // Keyboard: focus shows it; Enter opens the field for that section.
+  const other = page.locator('.markdown-body h2', { hasText: 'Domains' }).getByRole('button', { name: 'Add a review note to this section' })
+  await other.focus()
+  await expect(other).toHaveCSS('opacity', '1')
+  await page.keyboard.press('Enter')
+  await expect(nav.getByRole('textbox', { name: 'Add a note to “Domains”' })).toBeFocused()
+})
+
+test('+ Note works on a long document rendered in pieces: the note lands on that heading’s section', async ({ page }) => {
+  // Over 20,000 characters: the preview renders it in pieces, whose headings know only their line in the piece.
+  const filler = Array.from({ length: 120 }, (_, i) => `Paragraph ${i + 1} — some words to make the document long enough to split.`).join('\n\n')
+  const doc = ['# Long', '', filler, '', '## Early', '', filler, '', '## Late', '', filler, '', '## Last', '', 'End.', ''].join('\n')
+  expect(doc.length).toBeGreaterThan(20_000)
+  await openStoredInPreview(page, doc)
+  const heading = page.locator('.markdown-body h2', { hasText: 'Late' })
+  await heading.scrollIntoViewIfNeeded()
+  await heading.hover()
+  await heading.getByRole('button', { name: 'Add a review note to this section' }).click()
+  await expect(page.getByRole('navigation', { name: 'Outline' }).getByRole('textbox', { name: 'Add a note to “Late”' })).toBeFocused()
 })

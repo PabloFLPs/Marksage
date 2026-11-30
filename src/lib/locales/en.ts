@@ -450,4 +450,8 @@ export const en = {
   'palette.notesCopy': 'Copy review notes for AI',
   'palette.notesShow': 'Show review notes',
   'notes.nothingToCopy': 'No review notes to copy yet.',
+  'notes.headingAdd': 'Add a review note to this section',
+  'notes.headingAddShort': 'Note',
+  'notes.headingCount': '{n} review notes on this section',
+  'notes.headingCount.one': '1 review note on this section',
 }

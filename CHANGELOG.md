@@ -8,7 +8,8 @@ app’s `#story` page and `IMPLEMENTATION-CONTEXT.md`. Dates: America/Sao_Paulo.
 
 ## 3.x — Marksage’s own trained code-language model ships (later the Rules + AI mode)
 
-- **3.58.4** · 2026-11-30 · `(this commit)` · fix(document): bare URLs count as links, and Worth a look points at the suggestions waiting
+- **3.59.0** · 2026-11-30 · `(this commit)` · feat(notes): + Note on the preview's headings, and the count once a section has notes
+- **3.58.4** · 2026-11-30 · `a2c15cd` · fix(document): bare URLs count as links, and Worth a look points at the suggestions waiting
 - **3.58.3** · 2026-11-30 · `c2dd478` · fix(document): the hardest section says which one, and links to its longest sentence
 - **3.58.2** · 2026-11-30 · `ff854fa` · fix(document): notes kept in tables, written in the first person, are Notes — not Technical documentation
 - **3.58.1** · 2026-11-30 · `f1ad839` · fix(preview): tables read in rows — headers over their column, tighter top-aligned cells, and a shadow where one scrolls

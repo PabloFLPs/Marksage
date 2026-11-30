@@ -58,9 +58,9 @@ on the models that didn't ship are mine.
   **Document** tab shows what the file looks like, reading time, readability, tone signals and things worth a
   look (heading jumps, untagged code, images without alt text…). Its **Suggestions** tab lists every fix Smart
   Assist would offer in the document (click → it opens in the editor)
-- **Review notes** — reviewing a document an AI wrote? Leave notes on its sections from the Outline, then
-  **Copy for AI**: one precise request (instruction, each section's path and lines, your notes, optionally the
-  section's text) to paste back into the AI chat. Kept with the document in the browser, never in the file
+- **Review notes** — reviewing a document an AI wrote? Leave notes on its sections from the Outline or a preview
+  heading's **Note**, then **Copy for AI**: one precise request (instruction, each section's path, lines and notes)
+  to paste back into the AI chat. Kept with the document in the browser, never in the file
 - **Code blocks** with syntax colors (~30 languages, loaded only when needed) and a copy button
 - **Mermaid diagrams** — a ` ```mermaid ` block is drawn as its diagram (Mermaid loads the first time a document has
   one, ~650 KB), with a Diagram / Code switch; a diagram with a mistake shows its code and Mermaid's reason

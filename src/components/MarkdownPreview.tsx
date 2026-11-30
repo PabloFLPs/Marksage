@@ -12,6 +12,8 @@ import { codeOf } from '../lib/codeOf'
 import { splitMarkdown } from '../lib/chunks'
 import { remoteHost } from '../lib/remoteImages'
 import { ImageOff } from 'lucide-react'
+import { HeadingNote } from './HeadingNote'
+import { PieceStartsContext } from './headingNotes'
 
 interface MarkdownPreviewProps {
   content: string
@@ -77,7 +79,25 @@ const Piece = memo(function Piece({ text, index, components }: { text: string; i
 export const MarkdownPreview = memo(function MarkdownPreview({ content, readability, renderBlock, internalLinks, emptyHint, remoteImages = false }: MarkdownPreviewProps) {
   const { t } = useI18n()
   const components = sharedMemo<Components>(() => {
+    // Headings carry the review-notes button (HeadingNote: nothing without its context).
+    const heading =
+      (Tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') =>
+      ({ node: _node, children, ...rest }: HTMLAttributes<HTMLHeadingElement> & { node?: unknown }) => {
+        const data = rest as Record<string, unknown>
+        return (
+          <Tag {...rest}>
+            {children}
+            <HeadingNote dataLine={data['data-line']} chunk={data['data-chunk']} relLine={data['data-rel-line']} />
+          </Tag>
+        )
+      }
     const base: Components = {
+      h1: heading('h1'),
+      h2: heading('h2'),
+      h3: heading('h3'),
+      h4: heading('h4'),
+      h5: heading('h5'),
+      h6: heading('h6'),
       a: ({ href, children }) => {
         // In-document links (`[x](#install)`, footnotes) scroll the preview — never a new tab, and never the
         // page's hash, which is the app's own navigation (#about…).
@@ -138,6 +158,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({ content, readabil
       ...base,
       h2: ({ node: _node, children, ...rest }) => {
         const mark = byHeading.get(normalize(textOf(children)))
+        const data = rest as Record<string, unknown>
         return (
           <h2 {...rest} className="relative">
             {mark && (
@@ -150,6 +171,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({ content, readabil
               />
             )}
             {children}
+            <HeadingNote dataLine={data['data-line']} chunk={data['data-chunk']} relLine={data['data-rel-line']} />
           </h2>
         )
       },
@@ -158,6 +180,7 @@ export const MarkdownPreview = memo(function MarkdownPreview({ content, readabil
 
   // Long documents render in pieces (lib/chunks.ts); afterwards each block gets the document's line back.
   const chunks = useMemo(() => splitMarkdown(content), [content])
+  const pieceStarts = useMemo(() => chunks?.map((c) => c.line) ?? null, [chunks])
   const whole = useMemo(() => (chunks ? null : renderMarkdown(content, components, null)), [chunks, content, components])
   const rootRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -173,7 +196,11 @@ export const MarkdownPreview = memo(function MarkdownPreview({ content, readabil
       {emptyHint && !content.trim() ? (
         <p className="anim-fade text-sm text-ink-muted dark:text-dark-ink-muted">{emptyHint}</p>
       ) : chunks ? (
-        chunks.map((c, i) => <Piece key={i} index={i} text={c.text} components={components} />)
+        <PieceStartsContext.Provider value={pieceStarts}>
+          {chunks.map((c, i) => (
+            <Piece key={i} index={i} text={c.text} components={components} />
+          ))}
+        </PieceStartsContext.Provider>
       ) : (
         whole
       )}

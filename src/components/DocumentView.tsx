@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import type { MutableRefObject, RefObject } from 'react'
 import { Eye, Gauge, ImageOff, Lock, X } from 'lucide-react'
 import { MarkdownPreview } from './MarkdownPreview'
+import { HeadingNotesContext, type HeadingNotes } from './headingNotes'
 import { MarkdownEditor } from './MarkdownEditor'
 import { SplitPanes } from './SplitPanes'
 import { SuggestionBar } from './SuggestionBar'
@@ -307,6 +308,30 @@ export function DocumentView(p: DocumentViewProps) {
           },
         }
   })
+  // "+ Note" and the count on the preview's headings (HeadingNote): by the heading's line.
+  const headingNotes = useMemo<HeadingNotes | null>(() => {
+    if (readOnly) return null
+    const counts = new Map<number, number>()
+    for (const [index, list] of notes.resolved.byItem) {
+      const line = outline.items[index]?.line
+      if (line != null) counts.set(line, list.length)
+    }
+    const indexAt = (line: number) => outline.items.findIndex((item) => item.line === line)
+    return {
+      counts,
+      add: (line) => {
+        const index = indexAt(line)
+        if (index < 0) return
+        showOutlineTab()
+        setComposing(index)
+      },
+      open: (line) => {
+        // The Outline keeps the section being read in view: bring the heading to the top, then show the notes.
+        outlineNav.goTo(line)
+        showOutlineTab()
+      },
+    }
+  }, [readOnly, notes.resolved, outline.items, showOutlineTab, setComposing, outlineNav])
   const notesPanel: NotesPanelProps | undefined = readOnly ? undefined : { ...notes, onCopy: () => void copyNotes(), copied: notesCopied, filter: notesFilter, setFilter: setNotesFilter }
 
   const docBar = (
@@ -363,7 +388,9 @@ export function DocumentView(p: DocumentViewProps) {
                     {docBar}
                     {sizeBar}
                     {remoteBar}
-                    <MarkdownPreview content={previewContent} readability={assist.readability} emptyHint={p.pasteHint ? pasteHere : t('preview.empty')} remoteImages={p.remoteImages} />
+                    <HeadingNotesContext.Provider value={headingNotes}>
+                      <MarkdownPreview content={previewContent} readability={assist.readability} emptyHint={p.pasteHint ? pasteHere : t('preview.empty')} remoteImages={p.remoteImages} />
+                    </HeadingNotesContext.Provider>
                     <ScrollJump />
                   </main>
                 }
@@ -389,7 +416,9 @@ export function DocumentView(p: DocumentViewProps) {
               {docBar}
               {sizeBar}
               {remoteBar}
-              <MarkdownPreview content={previewContent} readability={assist.readability} remoteImages={p.remoteImages} emptyHint={readOnly ? undefined : t('preview.emptyDoc')} />
+              <HeadingNotesContext.Provider value={headingNotes}>
+                <MarkdownPreview content={previewContent} readability={assist.readability} remoteImages={p.remoteImages} emptyHint={readOnly ? undefined : t('preview.emptyDoc')} />
+              </HeadingNotesContext.Provider>
               <ScrollJump />
             </main>
           )}

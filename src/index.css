@@ -440,6 +440,84 @@ body {
   background: color-mix(in srgb, var(--color-dark-ink) 2.5%, transparent);
 }
 
+/* Review notes on the preview's headings (HeadingNote, Implementation Context §53): "+ Note" shows on the heading's
+   hover or keyboard focus (always on touch screens, as an icon with a 44 px hit area); a count badge, in the notes'
+   amber, once the section has notes. Label and count are CSS content, so the heading's text stays its own. */
+.heading-note {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.5rem;
+  margin-left: 0.5rem;
+  padding: 0 0.5rem;
+  vertical-align: 0.15em;
+  border: 1px solid var(--color-line);
+  border-radius: 9999px;
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  font: 500 0.75rem/1 var(--font-sans);
+  letter-spacing: 0;
+  transition: opacity 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+.heading-note::before {
+  content: '';
+  position: absolute;
+  inset: -0.5rem;
+}
+.heading-note-add::after {
+  content: attr(data-label);
+}
+.heading-note-add {
+  opacity: 0;
+}
+.markdown-body :is(h1, h2, h3, h4, h5, h6):hover > .heading-note-add,
+.heading-note-add:focus {
+  opacity: 1;
+}
+.heading-note-add:hover,
+.heading-note-add:focus-visible {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.heading-note-count {
+  min-width: 1.5rem;
+  justify-content: center;
+  border-color: color-mix(in srgb, var(--color-amber-500) 35%, transparent);
+  background: color-mix(in srgb, var(--color-amber-500) 12%, var(--color-surface));
+  color: var(--color-amber-800);
+}
+.heading-note-count::after {
+  content: attr(data-count);
+}
+.dark .heading-note {
+  border-color: var(--color-dark-line);
+  background: var(--color-dark-surface);
+  color: var(--color-dark-ink-muted);
+}
+.dark .heading-note-add:hover,
+.dark .heading-note-add:focus-visible {
+  color: var(--color-dark-accent);
+  border-color: var(--color-dark-accent);
+}
+.dark .heading-note-count {
+  border-color: color-mix(in srgb, var(--color-amber-400) 35%, transparent);
+  background: color-mix(in srgb, var(--color-amber-400) 12%, var(--color-dark-surface));
+  color: var(--color-amber-300);
+}
+@media (pointer: coarse) {
+  .heading-note-add {
+    opacity: 1;
+    padding: 0 0.35rem;
+  }
+  .heading-note-add::after {
+    content: none;
+  }
+  .heading-note::before {
+    inset: -0.65rem -0.4rem;
+  }
+}
+
 .markdown-body img {
   max-width: 100%;
   border-radius: 8px;
