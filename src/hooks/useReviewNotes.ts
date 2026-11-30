@@ -1,0 +1,144 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { OutlineItem } from '../assist/outline'
+import {
+  loadNotes,
+  newNoteId,
+  NOTE_CHARS,
+  NOTES_LIMIT,
+  resolveNotes,
+  saveNotes,
+  sectionAnchors,
+  type ResolvedNotes,
+  type ReviewNote,
+} from '../lib/reviewNotes'
+
+const OPTIONS_KEY = 'marksage:notes-options'
+const TIP_KEY = 'marksage:notes-tip'
+
+export interface NotesOptions {
+  includeText: boolean
+  onlyChanged: boolean
+}
+
+function loadOptions(): NotesOptions {
+  try {
+    const o = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? '{}') as Partial<NotesOptions>
+    return { includeText: o.includeText === true, onlyChanged: o.onlyChanged === true }
+  } catch {
+    return { includeText: false, onlyChanged: false }
+  }
+}
+
+function loadTipSeen(): boolean {
+  try {
+    return localStorage.getItem(TIP_KEY) === '1'
+  } catch {
+    return true
+  }
+}
+
+export interface ReviewNotesState {
+  resolved: ResolvedNotes
+  count: number
+  add: (index: number, text: string) => void
+  update: (id: string, text: string) => void
+  remove: (id: string) => void
+  clear: () => void
+  attach: (id: string, index: number) => void
+  /** The section whose note field is open (outline item index), or null. */
+  composing: number | null
+  setComposing: (index: number | null) => void
+  options: NotesOptions
+  setOptions: (o: NotesOptions) => void
+  tipSeen: boolean
+  dismissTip: () => void
+  /** The browser refused to keep them (full storage). */
+  saveFailed: boolean
+}
+
+/**
+ * The open document's review notes (lib/reviewNotes): loaded when the document changes, saved on every change,
+ * placed on the current outline. Notes found under a renamed or moved heading take their new anchor — only when
+ * `fresh` (the outline was built from the document's current text: a stale outline, mid document switch, would
+ * re-anchor notes onto another document's headings).
+ */
+export function useReviewNotes(docId: string | null, items: OutlineItem[], fresh: boolean): ReviewNotesState {
+  const [notes, setNotes] = useState<ReviewNote[]>(() => (docId ? loadNotes(docId) : []))
+  const [composing, setComposing] = useState<number | null>(null)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const loadedFor = useRef(docId)
+  if (loadedFor.current !== docId) {
+    // Another document: its own notes, read during render so no frame shows the previous one's.
+    loadedFor.current = docId
+    const next = docId ? loadNotes(docId) : []
+    setNotes(next)
+    setComposing(null)
+  }
+
+  const dirty = useRef(false)
+  useEffect(() => {
+    if (!docId || !dirty.current) return
+    dirty.current = false
+    setSaveFailed(!saveNotes(docId, notes))
+  }, [docId, notes])
+  const change = useCallback((f: (n: ReviewNote[]) => ReviewNote[]) => {
+    dirty.current = true
+    setNotes(f)
+  }, [])
+
+  const resolved = useMemo(() => resolveNotes(notes, items), [notes, items])
+  // A heading renamed or moved: its notes keep following it from now on.
+  useEffect(() => {
+    if (!fresh || !resolved.moved.length) return
+    const byId = new Map(resolved.moved.map((n) => [n.id, n]))
+    change((list) => list.map((n) => byId.get(n.id) ?? n))
+  }, [resolved, fresh, change])
+
+  const add = useCallback(
+    (index: number, text: string) => {
+      const anchor = sectionAnchors(items)[index]
+      const body = text.trim().slice(0, NOTE_CHARS)
+      if (!anchor || !body) return
+      const now = Date.now()
+      change((list) => (list.length >= NOTES_LIMIT ? list : [...list, { id: newNoteId(), anchor, text: body, createdAt: now, updatedAt: now }]))
+    },
+    [items, change],
+  )
+  const update = useCallback(
+    (id: string, text: string) => {
+      const body = text.trim().slice(0, NOTE_CHARS)
+      change((list) => (body ? list.map((n) => (n.id === id ? { ...n, text: body, updatedAt: Date.now() } : n)) : list.filter((n) => n.id !== id)))
+    },
+    [change],
+  )
+  const remove = useCallback((id: string) => change((list) => list.filter((n) => n.id !== id)), [change])
+  const clear = useCallback(() => change(() => []), [change])
+  const attach = useCallback(
+    (id: string, index: number) => {
+      const anchor = sectionAnchors(items)[index]
+      if (anchor) change((list) => list.map((n) => (n.id === id ? { ...n, anchor, updatedAt: Date.now() } : n)))
+    },
+    [items, change],
+  )
+
+  const [options, setOptionsState] = useState(loadOptions)
+  const setOptions = useCallback((o: NotesOptions) => {
+    setOptionsState(o)
+    try {
+      localStorage.setItem(OPTIONS_KEY, JSON.stringify(o))
+    } catch {
+      // Ignore: a preference.
+    }
+  }, [])
+  const [tipSeen, setTipSeen] = useState(loadTipSeen)
+  const dismissTip = useCallback(() => {
+    setTipSeen(true)
+    try {
+      localStorage.setItem(TIP_KEY, '1')
+    } catch {
+      // Ignore.
+    }
+  }, [])
+
+  return { resolved, count: notes.length, add, update, remove, clear, attach, composing, setComposing, options, setOptions, tipSeen, dismissTip, saveFailed }
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { READ_ONLY_DOC_CHARS, isMarkdownFile, looksBinary, readFileAsText, unixLineEndings } from '../lib/file'
 import { clearStoredDocument, loadDocument, saveDocument } from '../lib/storage'
+import { pruneNotes } from '../lib/storage'
 import {
   HISTORY_KEY,
   clearHistory as clearAll,
@@ -35,6 +36,10 @@ function getInitialDocument(): MarkdownDocument | null {
 export function useMarkdownFile() {
   const [document, setDocument] = useState<MarkdownDocument | null>(getInitialDocument)
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory)
+  // Review notes live as long as their document: gone from Recent (removed, cleared, pushed out by newer ones) and not
+  // open → its notes go too (lib/reviewNotes).
+  const docId = document?.id
+  useEffect(() => pruneNotes([...(docId ? [docId] : []), ...history.map((e) => e.id)]), [docId, history])
   const [error, setError] = useState<string | null>(null)
   const docRef = useRef(document)
   docRef.current = document

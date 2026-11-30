@@ -1,4 +1,4 @@
-import { BookOpen, Brain, ClipboardPaste, Clipboard, Code, Columns2, Cpu, Download, Eye, FilePlus2, FileText, FolderOpen, Heading, Home, Info, Languages, List, ListChecks, ListOrdered, ListTree, Milestone, Moon, PenLine, PowerOff, Quote, RemoveFormatting, Shield, Sparkles, Sun, Table, Zap } from 'lucide-react'
+import { BookOpen, Brain, ClipboardCopy, ClipboardPaste, Clipboard, Code, Columns2, Cpu, Download, Eye, FilePlus2, FileText, FolderOpen, Heading, Home, Info, Languages, List, ListChecks, ListOrdered, ListTree, MessageSquarePlus, Milestone, Moon, PenLine, PowerOff, Quote, RemoveFormatting, Shield, Sparkles, StickyNote, Sun, Table, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { AssistMode } from '../assist/types'
 import type { EditName } from './edits'
@@ -26,6 +26,8 @@ export interface CommandContext {
   lang: Lang
   /** Text is selected in the editor (read when the palette opens). */
   hasSelection: boolean
+  /** Review notes on the open document. */
+  notesCount: number
 }
 
 /** What commands can do — App's handlers, the same ones its buttons call. */
@@ -53,6 +55,10 @@ export interface CommandActions {
   openPrivacy: () => void
   /** Apply a Markdown edit (`commands/edits.ts`) to the editor's selection as one undo step, or say there's nothing to change. */
   applyEdit: (edit: EditName) => void
+  /** Review notes: a note field on the section at the caret / on screen; Copy for AI; the Outline showing them. */
+  addNote: () => void
+  copyNotes: () => void
+  showNotes: () => void
 }
 
 export type CommandGroup = 'document' | 'format' | 'view' | 'assist' | 'goto'
@@ -200,6 +206,28 @@ export const COMMANDS: readonly CommandDefinition[] = [
     destructive: false,
     needsSelection: false,
   },
+  {
+    id: 'note-add',
+    group: 'document',
+    icon: fixed(MessageSquarePlus),
+    title: fixed({ key: 'palette.noteAdd' }),
+    keywords: fixed('review note comment feedback annotate section ai revisão nota comentário anotar seção ia'),
+    when: (ctx) => onDocument(ctx) && !ctx.readOnly,
+    run: (_ctx, a) => a.addNote(),
+    destructive: false,
+    needsSelection: false,
+  },
+  {
+    id: 'notes-copy',
+    group: 'document',
+    icon: fixed(ClipboardCopy),
+    title: fixed({ key: 'palette.notesCopy' }),
+    keywords: fixed('review notes copy ai prompt chatgpt claude notas revisão copiar ia prompt'),
+    when: (ctx) => onDocument(ctx) && !ctx.readOnly && ctx.notesCount > 0,
+    run: (_ctx, a) => a.copyNotes(),
+    destructive: false,
+    needsSelection: false,
+  },
   edit('edit-table', Table, 'edit.table', 'table csv tsv columns spreadsheet tabela colunas planilha', 'linesToTable', true),
   edit('edit-bullets', List, 'edit.bulletList', 'list bullets unordered items lista marcadores tópicos itens', 'bulletList', false),
   edit('edit-numbered', ListOrdered, 'edit.numberedList', 'list numbered ordered steps lista numerada ordenada passos', 'numberedList', false),
@@ -229,6 +257,17 @@ export const COMMANDS: readonly CommandDefinition[] = [
     keywords: fixed('outline document suggestions estrutura documento sugestões'),
     when: onDocument,
     run: (_ctx, a) => a.toggleOutline(),
+    destructive: false,
+    needsSelection: false,
+  },
+  {
+    id: 'notes-show',
+    group: 'view',
+    icon: fixed(StickyNote),
+    title: fixed({ key: 'palette.notesShow' }),
+    keywords: fixed('review notes list outline notas revisão lista estrutura'),
+    when: (ctx) => onDocument(ctx) && !ctx.readOnly && ctx.notesCount > 0,
+    run: (_ctx, a) => a.showNotes(),
     destructive: false,
     needsSelection: false,
   },

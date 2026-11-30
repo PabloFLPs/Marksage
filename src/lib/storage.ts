@@ -175,3 +175,17 @@ export function saveRemoteImages(on: boolean): void {
     // Ignore.
   }
 }
+
+/** Review notes (lib/reviewNotes), one key per document: `marksage:notes:<id>`. Here so the first page can prune them. */
+export const NOTES_PREFIX = 'marksage:notes:'
+
+/** Removes the notes of every document not in `keep` (the open one and Recent): a document gone, its notes gone. */
+export function pruneNotes(keep: Iterable<string>): void {
+  const ids = new Set(keep)
+  try {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith(NOTES_PREFIX) && !ids.has(key.slice(NOTES_PREFIX.length))) localStorage.removeItem(key)
+  } catch {
+    // Ignore.
+  }
+}

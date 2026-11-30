@@ -200,6 +200,14 @@ implied endorsement, the affiliation note stays (SMART-ASSIST §1.1).
   `useOutline(text, enabled, useModel, panelOpen)`: items are built whenever a document is on screen (the document
   bar's type needs them), but the section model is fetched only once the panel opens (Privacy text depends on it).
   The hover tint is square and spans the pane in split view (`data-split-pane` on SplitPanes' left pane).
+- Review notes (`lib/reviewNotes.ts`, `hooks/useReviewNotes.ts`, `components/ReviewNotes.tsx`, in the Outline tab):
+  notes on sections, kept per document in `marksage:notes:<id>` (never in the .md; pruned with their document by
+  `pruneNotes` in lib/storage — in the first page, so it doesn't pull Smart Assist's sections code in). Anchor = heading
+  path (plain text) + occurrence; a renamed/moved heading is followed when its own text is unique at its level —
+  re-anchored only when the outline was built from the current text (`fresh`) — else the note is orphaned (listed
+  apart, "Attach to…"). "Copy for AI" = `notesPrompt` (EN / PT-BR instruction, path + lines, optional section text in
+  a fence longer than any inside). Palette: `note-add`, `notes-copy`, `notes-show` through App's `notesApi` ref,
+  which DocumentView fills. None on read-only documents (no `notes` prop). Options and the tip: `marksage:notes-*`.
   `explanation`, `glossary`, `roadmap` are heading-only (`HEADING_ONLY_TYPES`; `SECTION_TYPES` vs `MODEL_SECTION_TYPES`,
   see training/README.md). A new type needs: phrases in `sections.ts`, an icon (`sectionIcons.ts`), EN + PT labels,
   fixtures, the About count, and docs §3/§4.4 + MODELS §7/§8; a model type also a rebuild + retrain + new file version. The docs pages

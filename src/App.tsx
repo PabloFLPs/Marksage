@@ -20,6 +20,7 @@ import { useAppIcon } from './hooks/useAppIcon'
 import { appIconUrl } from './lib/appIcons'
 import type { EngineStatus } from './assist/useSmartAssist'
 import type { AssistMode } from './assist/types'
+import type { NotesApi } from './components/DocumentView'
 import { documentViewComponent, loadDocumentView } from './lib/documentView'
 import { PageLoadBoundary, PageLoading } from './components/PageLoad'
 import { countLines, countWords, formatBytes, utf8Bytes } from './lib/docStats'
@@ -367,6 +368,13 @@ export default function App() {
   // While the document bar is on screen (the top of the preview), the header's Outline button would repeat its tab
   // icons, so it steps aside; scrolled past the bar, it comes back.
   const [docBarInView, setDocBarInView] = useState(false)
+  // Review notes (DocumentView owns them): the palette's commands call in through this.
+  const notesApi = useRef<NotesApi | null>(null)
+  const [notesCount, setNotesCount] = useState(0)
+  const onNotesError = useCallback(() => setError('error.copyFailed'), [setError])
+  const addNote = useCallback(() => notesApi.current?.addHere(), [])
+  const copyNotes = useCallback(() => notesApi.current?.copy(), [])
+  const showNotes = useCallback(() => notesApi.current?.show(), [])
   const docBarObserver = useRef<IntersectionObserver | null>(null)
   const watchDocBar = useCallback((el: HTMLDivElement | null) => {
     docBarObserver.current?.disconnect()
@@ -407,7 +415,11 @@ export default function App() {
     openStory,
     openPrivacy,
     hasSelection: paletteSelection,
+    notesCount: hasDocument && !showAbout ? notesCount : 0,
     applyEdit,
+    addNote,
+    copyNotes,
+    showNotes,
     onOpenHistory: handleOpenHistory,
   })
 
@@ -568,6 +580,9 @@ export default function App() {
               pasteHint={pasteHint}
               skipFade={prevView.current === 'edit'}
               docBarRef={watchDocBar}
+              notesApi={notesApi}
+              onNotesCount={setNotesCount}
+              onNotesError={onNotesError}
             />
           </Suspense>
         </PageLoadBoundary>

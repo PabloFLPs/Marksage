@@ -1910,3 +1910,51 @@ above the other — and the column stays max-w-xl, so the pitch takes three line
 returning it's one click away ("See Smart Assist in action", `aria-expanded`), so Open / Paste and Recent come up
 first. At 1440 × 900 a first visit shows the demo and the top of the drop box. E2E: both states, the order, the
 buttons stacked, the demo's toggle, picking and replaying a scene.
+
+## 47. Review notes (2026-11-28)
+
+The idea came from a 617-line study guide written by an AI (Opus): Marksage's Document tab found nothing worth a
+look — AI already writes good Markdown. What's left for the human is the review, and the hand-off back to the AI. So:
+notes on sections, kept with the document, and **Copy for AI** — one precise edit request. Spec agreed with Pablo
+the day before (notes on sections from the Outline; stored with the document; anchored by heading path with an
+"orphaned" group; the export; palette, docs and tests); defaults chosen for the rest: the name "Review notes",
+sections only in v1, the full document asked for by default, the instruction in the app's language, nothing on
+read-only documents.
+
+- **Data** (`lib/reviewNotes.ts`). `marksage:notes:<docId>` → `ReviewNote[]` (200 per document, 2,000 characters
+  each), no key when there are none; never in the .md, the export or the PDF. A document leaving Recent (removed,
+  cleared, pushed out by newer ones) takes its notes with it — `pruneNotes` lives in `lib/storage` because the
+  first page runs it, and importing it from `reviewNotes` pulled Smart Assist's section code into the first load
+  (115 KB gzip, over the 110 KB budget). "Delete all Marksage data" already removes every `marksage:*` key.
+- **Anchoring.** A note holds its section's heading path as plain text (`Guide › AIF-C01 › Exam facts`, Markdown
+  stripped) and which occurrence of that path it is. On every outline: the exact path → found; else the only
+  section at the same level whose own heading is the note's last one (a renamed parent, a moved section) → found,
+  and the new anchor is saved — only when the outline was built from the document's current text, since a stale
+  outline mid document switch would re-anchor notes onto another document's headings; else **orphaned**: listed
+  under "Notes on removed sections" with "Attach to…" and Delete, never dropped. Two "Exam facts" under different
+  parents stay apart; if both parents change, the note is ambiguous and orphaned rather than guessed.
+- **UI** (`components/ReviewNotes.tsx`, in the Outline tab). A "+" on each row (on hover / focus; always on touch
+  screens) opens a note field under it — ⌘/Ctrl + Enter saves, Esc cancels without closing the phone sheet, saving
+  it empty deletes the note. Notes show under their section, in amber, centered under the row's highlight with room
+  above it (Pablo's review: aligned with the heading's text they looked off-center, and they touched the active
+  row's highlight); click one to edit, × to delete. Above the
+  outline: the count, "Only sections with notes", Copy options (include each section's text; ask for only the
+  changed sections; Clear all notes, confirmed inline) and **Copy for AI** ("Copied — paste it into your AI chat",
+  announced to screen readers). Before the first note, on a document with 3+ sections, a one-line tip says what
+  notes are for, dismissed for good with ×.
+- **Copy for AI** (`notesPrompt`). The instruction (change only what the notes ask; keep the rest, headings
+  included; reply with the full document or only the changed sections), the document's name and line count, then
+  each section in document order — `§ path (lines a–b)` and its notes as a list — and orphaned notes last under
+  their old path. A section spans its heading to the next heading at its level or above (subsections included),
+  without trailing blank lines. With section text, it's in a fence longer than any fence inside it. EN or PT-BR,
+  following the app.
+- **Palette**: "Add a review note to this section" (the caret's section in the editor, the section on screen in
+  the preview — opens the Outline with the field focused), "Copy review notes for AI" and "Show review notes" (only
+  once there are notes). App reaches DocumentView's notes through a `notesApi` ref.
+- **Docs**: About (a feature of its own, EN + PT-BR, and the storage list), README, AGENTS.md, ROADMAP (next steps:
+  notes on selections, "+ Note" on preview headings, bringing the AI's reply back as a per-note diff). The in-app
+  docs pages are about Smart Assist and the models, so notes aren't there.
+- **Tests**: unit (anchors, duplicates, renamed parent → followed, removed / ambiguous → orphaned, section ranges,
+  the exact prompt in EN, section text and fences, PT-BR, storage and pruning); E2E (`review-notes.spec.ts`: add,
+  edit, delete, reload, never in the document; Copy for AI and both options, read from the clipboard; a renamed
+  heading → orphan → Attach to…; the palette's add and copy; a document removed from Recent takes its notes).

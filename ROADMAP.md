@@ -157,6 +157,12 @@ against these documents; fix on dev data, then measure):
 
 ## 4. Smaller items
 
+Review notes (shipped 2026-11-28, IMPLEMENTATION-CONTEXT §47) — next steps:
+
+- **Notes on a selection or a line**, not only on a section.
+- **"+ Note" on the preview's headings**, next to the Outline's.
+- **Bring the AI's reply back:** paste the revised document and see, note by note, what changed (accept / reject).
+
 Open from the launch QA (2026-11-09, majors; the report's minors and nits are in Pablo's notes):
 
 - **Smart paste on logs (D06):** a stack trace or `git status` is offered "Convert to Markdown list", and docker

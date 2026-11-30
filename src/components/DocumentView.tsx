@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import type { RefObject } from 'react'
+import type { MutableRefObject, RefObject } from 'react'
 import { Eye, Gauge, ImageOff, Lock, X } from 'lucide-react'
 import { MarkdownPreview } from './MarkdownPreview'
 import { MarkdownEditor } from './MarkdownEditor'
@@ -24,6 +24,10 @@ import { LARGE_DOC_CHARS } from '../lib/file'
 import { shortcut } from '../lib/keyStyle'
 import { countRemoteImages } from '../lib/remoteImages'
 import { editorLineTops } from '../lib/scrollSync'
+import { copyTextToClipboard } from '../lib/file'
+import { notesPrompt } from '../lib/reviewNotes'
+import { useReviewNotes } from '../hooks/useReviewNotes'
+import type { NotesPanelProps } from './ReviewNotes'
 
 const PANEL_TABS: PanelTab[] = ['outline', 'document', 'suggestions']
 /**
@@ -70,6 +74,20 @@ export interface DocumentViewProps {
   skipFade: boolean
   /** The document bar's element, watched by App (while on screen, the header's Outline button steps aside). */
   docBarRef: (el: HTMLDivElement | null) => void
+  /** Review notes for the command palette: filled here, called by App's commands. */
+  notesApi: MutableRefObject<NotesApi | null>
+  /** How many review notes the open document has (the palette offers "Copy" only when there are some). */
+  onNotesCount: (n: number) => void
+  /** Something went wrong: App shows it (as for Copy Markdown). */
+  onNotesError: () => void
+}
+
+/** What the palette's review-note commands do. */
+export interface NotesApi {
+  /** Open the Outline with a note field on the section at the caret (editor) or on screen (preview). */
+  addHere: () => void
+  copy: () => void
+  show: () => void
 }
 
 /**
@@ -248,6 +266,49 @@ export function DocumentView(p: DocumentViewProps) {
     },
     [outlineNav, isDesktop, closeOutline],
   )
+  // Review notes (lib/reviewNotes): on the Outline's sections; none for read-only documents.
+  const notes = useReviewNotes(readOnly ? null : document.id, outline.items, outline.text === document.content)
+  const [notesCopied, setNotesCopied] = useState(false)
+  const [notesFilter, setNotesFilter] = useState(false)
+  const copiedTimer = useRef<number | null>(null)
+  useEffect(() => () => void (copiedTimer.current && window.clearTimeout(copiedTimer.current)), [])
+  const { onNotesCount, onNotesError } = p
+  const copyNotes = useCallback(async () => {
+    const prompt = notesPrompt({ notes: notes.resolved, items: outline.items, text: outline.text, filename: document.filename, options: notes.options, t })
+    if (!(await copyTextToClipboard(prompt))) return onNotesError()
+    setNotesCopied(true)
+    if (copiedTimer.current) window.clearTimeout(copiedTimer.current)
+    copiedTimer.current = window.setTimeout(() => setNotesCopied(false), 2500)
+  }, [notes.resolved, notes.options, outline.items, outline.text, document.filename, t, onNotesError])
+  useEffect(() => onNotesCount(readOnly ? 0 : notes.count), [notes.count, readOnly, onNotesCount])
+  const showOutlineTab = useCallback(() => {
+    if (openPanelTab !== 'outline') toggleTab('outline')
+  }, [openPanelTab, toggleTab])
+  const { setComposing } = notes
+  useEffect(() => {
+    p.notesApi.current = readOnly
+      ? null
+      : {
+          addHere: () => {
+            const ta = textareaRef.current
+            const line = editing && ta ? ta.value.slice(0, ta.selectionStart).split('\n').length - 1 : (outlineNav.activeLine ?? 0)
+            let index = 0
+            outline.items.forEach((item, i) => {
+              if (item.line <= line) index = i
+            })
+            if (!outline.items.length) return
+            showOutlineTab()
+            setComposing(index)
+          },
+          copy: () => void copyNotes(),
+          show: () => {
+            showOutlineTab()
+            setNotesFilter(true)
+          },
+        }
+  })
+  const notesPanel: NotesPanelProps | undefined = readOnly ? undefined : { ...notes, onCopy: () => void copyNotes(), copied: notesCopied, filter: notesFilter, setFilter: setNotesFilter }
+
   const docBar = (
     <div ref={p.docBarRef}>
       <DocBar
@@ -281,6 +342,7 @@ export function DocumentView(p: DocumentViewProps) {
       text={outline.text}
       filename={document.filename}
       suggestions={suggestionsTab}
+      notes={notesPanel}
     />
   )
   return (

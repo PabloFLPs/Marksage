@@ -13,6 +13,7 @@ const start: CommandContext = {
   assistMode: 'heuristics',
   lang: 'en',
   hasSelection: false,
+  notesCount: 0,
 }
 const editing: CommandContext = { ...start, hasDocument: true, editing: true }
 const ids = (ctx: CommandContext) => availableCommands(ctx).map((c) => c.id)
@@ -39,6 +40,9 @@ function spyActions(): CommandActions {
     openStory: vi.fn(),
     openPrivacy: vi.fn(),
     applyEdit: vi.fn(),
+    addNote: vi.fn(),
+    copyNotes: vi.fn(),
+    showNotes: vi.fn(),
   }
 }
 const command = (id: string) => {
@@ -60,11 +64,23 @@ describe('command registry', () => {
 
   it('an open document in the editor offers everything, in display order', () => {
     expect(ids(editing)).toEqual([
-      'new', 'open', 'paste', 'sample', 'export', 'pdf', 'copy',
+      'new', 'open', 'paste', 'sample', 'export', 'pdf', 'copy', 'note-add',
       'edit-bullets', 'edit-numbered', 'edit-tasks', 'edit-heading-up', 'edit-heading-down', 'edit-quote',
       'view', 'outline', 'theme', 'lang-pt-BR',
       'assist-off', 'assist-heuristics', 'assist-model', 'home', 'about', 'docs', 'models', 'story', 'privacy',
     ])
+  })
+
+  it('review notes: Copy for AI and Show only once there are notes; none on read-only documents', () => {
+    expect(ids(editing)).not.toContain('notes-copy')
+    const noted = ids({ ...editing, notesCount: 2 })
+    expect(noted).toEqual(expect.arrayContaining(['note-add', 'notes-copy', 'notes-show']))
+    expect(noted.indexOf('notes-copy')).toBe(noted.indexOf('note-add') + 1)
+    expect(ids({ ...editing, readOnly: true, notesCount: 2 })).not.toEqual(expect.arrayContaining(['note-add']))
+    expect(ids({ ...editing, readOnly: true, notesCount: 2 })).not.toContain('notes-copy')
+    const a = spyActions()
+    availableCommands({ ...editing, notesCount: 1 }).find((c) => c.id === 'notes-copy')!.run(editing, a)
+    expect(a.copyNotes).toHaveBeenCalled()
   })
 
   it('read-only documents can be printed and copied, not exported or edited', () => {

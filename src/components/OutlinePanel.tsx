@@ -9,6 +9,8 @@ import { useI18n } from '../hooks/useI18n'
 import { countKey } from '../lib/i18n'
 import { DocumentTab } from './DocumentTab'
 import { SuggestionsTab, type SuggestionsTabProps } from './SuggestionsTab'
+import { AddNoteButton, NoteField, NotesBar, OrphanNotes, SectionNotes, type NotesPanelProps } from './ReviewNotes'
+import { NOTES_INSET } from '../lib/reviewNotes'
 
 export type PanelTab = 'outline' | 'document' | 'suggestions'
 
@@ -30,9 +32,11 @@ interface OutlinePanelProps {
   filename: string | null
   /** The Suggestions tab (documents only — the read-only docs pages have none). */
   suggestions?: SuggestionsTabProps
+  /** Review notes on the Outline's sections (documents only, not read-only ones). */
+  notes?: NotesPanelProps
 }
 
-export function OutlinePanel({ items, status, activeLine, onSelect, onHover, onClose, variant, closing = false, tab, onTabChange, text, filename, suggestions }: OutlinePanelProps) {
+export function OutlinePanel({ items, status, activeLine, onSelect, onHover, onClose, variant, closing = false, tab, onTabChange, text, filename, suggestions, notes }: OutlinePanelProps) {
   const { t } = useI18n()
   const minLevel = items.reduce((m, i) => Math.min(m, i.level), 6)
   const typed = items.filter((i) => i.type).length
@@ -128,22 +132,44 @@ export function OutlinePanel({ items, status, activeLine, onSelect, onHover, onC
         </div>
       ) : (
         <div role="tabpanel" id="panel-outline" aria-labelledby="panel-tab-outline" className="flex min-h-0 flex-1 flex-col">
-          {items.length === 0 ? (
+          {notes && <NotesBar notes={notes} sections={items.length} />}
+          {items.length === 0 && !notes?.resolved.orphans.length ? (
             <p className="px-4 py-6 text-sm text-ink-muted dark:text-dark-ink-muted">{t('outline.empty')}</p>
           ) : (
             <nav aria-label={t('outline.title')} className="scroll-area min-h-0 flex-1 overflow-y-auto p-1.5" onMouseLeave={() => onHover(null)}>
               <ol className="flex flex-col gap-px">
-                {items.map((item) => (
-                  <OutlineRow
-                    key={item.line}
-                    item={item}
-                    indent={item.level - minLevel}
-                    active={item.line === activeLine}
-                    onSelect={() => onSelect(item.line)}
-                    onHover={(on) => onHover(on ? item.line : null)}
-                  />
-                ))}
+                {items.map((item, i) => {
+                  const own = notes?.resolved.byItem.get(i)
+                  // "Only sections with notes": the others step aside (the one being noted stays).
+                  if (notes?.filter && notes.count > 0 && !own && notes.composing !== i) return null
+                  return (
+                    <OutlineRow
+                      key={item.line}
+                      item={item}
+                      indent={item.level - minLevel}
+                      active={item.line === activeLine}
+                      onSelect={() => onSelect(item.line)}
+                      onHover={(on) => onHover(on ? item.line : null)}
+                      onAddNote={notes ? () => notes.setComposing(i) : undefined}
+                    >
+                      {notes && own && <SectionNotes notes={own} onUpdate={notes.update} onRemove={notes.remove} />}
+                      {notes && notes.composing === i && (
+                        <div className="pb-1.5 pt-1.5" style={{ paddingInline: NOTES_INSET }}>
+                          <NoteField
+                            label={t('notes.addTo', { section: plainHeading(item.heading) })}
+                            onSave={(text) => {
+                              notes.add(i, text)
+                              notes.setComposing(null)
+                            }}
+                            onCancel={() => notes.setComposing(null)}
+                          />
+                        </div>
+                      )}
+                    </OutlineRow>
+                  )
+                })}
               </ol>
+              {notes && <OrphanNotes notes={notes.resolved.orphans} items={items} onAttach={notes.attach} onRemove={notes.remove} />}
             </nav>
           )}
           <p className="shrink-0 border-t border-line px-3 py-2 text-[11px] leading-snug text-ink-muted dark:border-dark-line dark:text-dark-ink-muted">
@@ -185,7 +211,24 @@ export function OutlinePanel({ items, status, activeLine, onSelect, onHover, onC
   )
 }
 
-function OutlineRow({ item, indent, active, onSelect, onHover }: { item: OutlineItem; indent: number; active: boolean; onSelect: () => void; onHover: (on: boolean) => void }) {
+function OutlineRow({
+  item,
+  indent,
+  active,
+  onSelect,
+  onHover,
+  onAddNote,
+  children,
+}: {
+  item: OutlineItem
+  indent: number
+  active: boolean
+  onSelect: () => void
+  onHover: (on: boolean) => void
+  /** Review notes: the row's "+" (and, as children, its notes and note field). */
+  onAddNote?: () => void
+  children?: ReactNode
+}) {
   const { t } = useI18n()
   const ref = useRef<HTMLButtonElement>(null)
   // Keep the section being read visible in a long outline.
@@ -201,7 +244,7 @@ function OutlineRow({ item, indent, active, onSelect, onHover }: { item: Outline
         ? t('outline.fromHeading')
         : undefined
   return (
-    <li>
+    <li className="group relative">
       <button
         ref={ref}
         type="button"
@@ -211,7 +254,7 @@ function OutlineRow({ item, indent, active, onSelect, onHover }: { item: Outline
         onBlur={() => onHover(false)}
         aria-current={active ? 'location' : undefined}
         style={{ paddingLeft: `${0.5 + Math.min(indent, 4) * 0.75}rem` }}
-        className={`flex w-full gap-2 rounded-md py-1.5 pr-2 text-left transition-colors ${
+        className={`flex w-full gap-2 rounded-md py-1.5 ${onAddNote ? 'pr-8' : 'pr-2'} text-left transition-colors ${
           active ? 'bg-accent/10 dark:bg-dark-accent/15' : 'hover:bg-surface-soft dark:hover:bg-dark-surface-soft'
         }`}
       >
@@ -229,6 +272,8 @@ function OutlineRow({ item, indent, active, onSelect, onHover }: { item: Outline
           {item.key && <span className={`mt-0.5 line-clamp-2 block text-xs leading-snug ${active ? 'text-ink/80 dark:text-dark-ink/85' : 'text-ink-muted dark:text-dark-ink-muted'}`}>{item.key}</span>}
         </span>
       </button>
+      {onAddNote && <AddNoteButton section={item.heading} onClick={onAddNote} />}
+      {children}
     </li>
   )
 }

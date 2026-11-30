@@ -5,7 +5,7 @@ import { availableCommands, type CommandContext, type CommandGroup } from '../..
 import { translate } from '../../src/lib/i18n'
 
 // The palette's real list on an open document in the editor, UI in English (names in Portuguese as aliases).
-const ctx: CommandContext = { hasDocument: true, showAbout: false, readOnly: false, editing: true, isDesktop: true, outlineShown: false, theme: 'light', assistMode: 'heuristics', lang: 'en', hasSelection: false }
+const ctx: CommandContext = { hasDocument: true, showAbout: false, readOnly: false, editing: true, isDesktop: true, outlineShown: false, theme: 'light', assistMode: 'heuristics', lang: 'en', hasSelection: false, notesCount: 0 }
 const groupName: Record<CommandGroup, string> = { document: 'Document', format: 'Format', view: 'View', assist: 'Smart Assist', goto: 'Go to' }
 const items: MatchItem[] = availableCommands(ctx).map((d) => {
   const title = d.title(ctx)
