@@ -3,6 +3,7 @@
  * Capped by count and size so it never crowds out the current document.
  */
 
+import { unixLineEndings } from './file'
 import { isWiped } from './storage'
 
 export interface HistoryEntry {
@@ -31,10 +32,17 @@ function readStored(): HistoryEntry[] | null {
     const raw = localStorage.getItem(KEY)
     const parsed = raw ? (JSON.parse(raw) as unknown) : []
     if (!Array.isArray(parsed)) return []
-    return parsed.filter(
-      (e): e is HistoryEntry =>
-        !!e && typeof e.id === 'string' && typeof e.content === 'string' && typeof e.updatedAt === 'number',
-    )
+    return parsed
+      .filter(
+        (e): e is HistoryEntry =>
+          !!e && typeof e.id === 'string' && typeof e.content === 'string' && typeof e.updatedAt === 'number',
+      )
+      // Entries kept before 2026-11-27 may hold CRLF (lib/file.ts `unixLineEndings`).
+      .map((e) =>
+        e.content.includes('\r') || e.savedContent?.includes('\r')
+          ? { ...e, content: unixLineEndings(e.content), savedContent: unixLineEndings(e.savedContent ?? e.content) }
+          : e,
+      )
   } catch {
     return null
   }

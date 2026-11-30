@@ -45,3 +45,15 @@ test('line numbers stay on their lines at any width, with a classic scrollbar at
   }
   expect(misplaced).toEqual([])
 })
+
+test('a file with Windows line endings (CRLF) gets one number per line, each on its line', async ({ page }) => {
+  await page.goto('/')
+  const doc = ['# Guide', '', '| Item | Detail |', '|---|---|', '| Questions | 65 |', '', '### Domains', '', 'text'].join('\r\n')
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Open a .md file' }).click()])
+  await chooser.setFiles({ name: 'guide.md', mimeType: 'text/markdown', buffer: Buffer.from(doc) })
+  await page.locator('header').getByRole('button', { name: 'Edit', exact: true }).click()
+  // Each `\r`-only line used to be drawn with no height: its number printed over the next one.
+  await expect
+    .poll(() => page.locator('.line-mirror > div').evaluateAll((rows) => rows.map((r) => (r as HTMLElement).offsetHeight)))
+    .toEqual(Array(9).fill(28))
+})

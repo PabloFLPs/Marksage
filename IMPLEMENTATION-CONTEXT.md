@@ -1840,3 +1840,8 @@ them. Two causes, both reproduced before fixing — neither showed on the docume
   the textarea's content box + padding, fractions kept, and `editorLineTops` (suggestion scrolling, Outline jumps,
   scroll sync) uses the same width (`textBoxWidth`). E2E (`line-numbers.spec.ts`): classic scrollbar, 125 %, widths
   1100–1400 px every 3 px — the mirror and the textarea as tall at each; failed at 1148 px before.
+- **CRLF files** (`fix(files)`). A textarea reports its value with LF only, but a document opened (or pasted) with
+  CRLF kept its `\r`s in Marksage's state until the first keystroke — and the mirror drew a line that is only `\r`
+  with no height, so its number printed over the next one: 143 of the guide's 617 lines. Line endings now become LF
+  where text comes in (`unixLineEndings`: files, paste / drop / clipboard, the stored document and Recent), never per
+  keystroke. Export writes LF, as it already did after any edit. Unit tests; E2E opens a CRLF file (failed before).

@@ -59,3 +59,8 @@ describe('Recent', () => {
     expect(searchHistory(list, 'relatorio').map((e) => e.id)).toEqual(['a'])
   })
 })
+
+it('reads Recent entries kept with CRLF as LF', () => {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify([{ id: 'a', filename: 'g.md', content: '# G\r\nx', savedContent: '# G\r\nx', updatedAt: 1 }]))
+  expect(loadHistory()[0]).toMatchObject({ content: '# G\nx', savedContent: '# G\nx' })
+})

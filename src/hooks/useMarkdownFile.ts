@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { READ_ONLY_DOC_CHARS, isMarkdownFile, looksBinary, readFileAsText } from '../lib/file'
+import { READ_ONLY_DOC_CHARS, isMarkdownFile, looksBinary, readFileAsText, unixLineEndings } from '../lib/file'
 import { clearStoredDocument, loadDocument, saveDocument } from '../lib/storage'
 import {
   HISTORY_KEY,
@@ -192,7 +192,8 @@ export function useMarkdownFile() {
    * starts clean: there is nothing of the user's to lose until they edit it.
    */
   const pasteText = useCallback(
-    (text: string, filename: string | null = null) => {
+    (pasted: string, filename: string | null = null) => {
+      const text = unixLineEndings(pasted)
       flushCurrent()
       const readOnly = text.length > READ_ONLY_DOC_CHARS
       setDocument({ id: idFor(filename, text), filename, content: text, savedContent: readOnly || filename ? text : '', ...(readOnly && { readOnly }) })

@@ -19,6 +19,12 @@ describe('Delete all Marksage data', () => {
 })
 
 describe('the open document', () => {
+  it('comes back with LF line endings when it was kept with CRLF', async () => {
+    const storage = await import('../../src/lib/storage')
+    localStorage.setItem('marksage:doc', JSON.stringify({ id: '1', filename: 'g.md', content: '# G\r\n\r\nx' }))
+    expect(storage.loadDocument()).toMatchObject({ content: '# G\n\nx', savedContent: '# G\n\nx' })
+  })
+
   it('stores savedContent only when it differs, and reads both back', async () => {
     const { vi } = await import('vitest')
     vi.resetModules()

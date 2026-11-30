@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { baseNameLength, isMarkdownFile, looksBinary, normalizeFilename, suggestFilename } from '../../src/lib/file'
+import { baseNameLength, isMarkdownFile, looksBinary, normalizeFilename, readFileAsText, suggestFilename, unixLineEndings } from '../../src/lib/file'
 
 describe('files', () => {
+  it('reads Windows line endings as plain LF — the editor reports LF only (the line numbers broke on CRLF)', async () => {
+    expect(unixLineEndings('# A\r\n\r\n| a |\r\nold Mac\rend')).toBe('# A\n\n| a |\nold Mac\nend')
+    expect(await readFileAsText(new File(['# Guide\r\n\r\ntext\r\n'], 'g.md'))).toBe('# Guide\n\ntext\n')
+  })
+
   it('opens Markdown only — .txt is refused on purpose', () => {
     for (const name of ['a.md', 'A.MARKDOWN', 'b.mdx', 'c.mdown', 'd.mkd', 'e.mkdn', 'f.mdwn']) expect(isMarkdownFile(name)).toBe(true)
     for (const name of ['notes.txt', 'image.png', 'md', 'readme']) expect(isMarkdownFile(name)).toBe(false)
