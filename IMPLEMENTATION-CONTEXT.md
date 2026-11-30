@@ -2174,3 +2174,54 @@ notes on a selection or a line, bringing the AI's reply back.
 - Tests: E2E — hover shows it, click → field focused → saved → the count badge, the heading's text unchanged; the
   keyboard path; a 20,000+ character document (in pieces) puts the note on the right section; on a phone it shows
   without hover. a11y scans pass (light, dark, every palette).
+
+## 54. Notes on a selection or a line (2026-11-30)
+
+Review notes v1.1, part 2 of 3 (spec approved 2026-11-30, defaults accepted): a note can be on a line or on any text
+you select, not only on a whole section.
+
+- **Data.** `ReviewNote.target?: { kind: 'selection' | 'line'; quote; before; after }`. The quote is the text as read
+  — Markdown stripped, whitespace collapsed — so the same words selected in the editor and in the preview are the
+  same quote; ≤ 500 characters, with ≤ 32 characters of context either side to tell repeats apart. Stored in the
+  same `marksage:notes:<docId>` key; a stored target that doesn't read right is dropped (the note stays).
+- **Plain text** (`lib/noteTargets.ts`, `plainText`): the source without block markers (`#`, `>`, bullets, numbers,
+  task boxes), fences, table rules and pipes, emphasis, code-span ticks, link and image syntax (text kept, URL
+  dropped), autolink brackets, escapes and common entities — each character keeps its source offset. Cached for
+  the last text (the outline, the gutter and the preview ask for the same one). A unit test renders a mixed
+  document (emphasis, code, a task with a link and an entity, a table, a fence) with the real `MarkdownPreview` and
+  holds the page's text (read by `noteHighlights`) equal to it.
+- **Resolving** (`resolveNotes`, now given the text): the section first, as before; then the quote in that section
+  (the first section also holds an intro above every heading), the occurrence whose context matches best → its
+  `place` (offsets, line, end line). Not there: the only occurrence in the whole document → moved there, the note
+  re-anchored to that section (saved when `fresh`, like a followed heading). Else **Text changed** (`places` null),
+  still on its section; with no section either, orphaned. A section's own notes list first, then notes on its text
+  in document order, "Text changed" last.
+- **Making one.** Editor: ⌘/Ctrl + Alt + M on a selection, or on the caret's line with none (matched by `code`: on a
+  Mac, Option + M types "µ"; the same keys as Google Docs' comment). The gutter: pointing next to a line number shows a
+  "+" (`GutterNote`, found from the mirror's laid-out line boxes; mouse only, out of the Tab order) — the gutter is
+  0.6 em wider with notes, and the "+" stays clear of the split view's resize handle, whose hit area takes its first
+  8 px. Palette: "Add a note on the selection" (with a selection, shows the shortcut) and "Add a note on this line".
+  Preview: a floating **Note** under the selection once the pointer lets go (`SelectionNote`), keeping the
+  selection; `selectionTarget` reads the page's text from the selection's block and finds the k-th match in the
+  source's plain text from that block's line. A blank line makes a section note. No headings, no notes (as for
+  sections). The field opens in the Outline under the section, with "Line 7 “USD 100”" above it.
+- **Showing.** Outline: line + quote above the note (two lines at most; a button that selects the text in the editor
+  — its line a third of the way down — and tints it in the preview for 2 s); "Text changed" with a hint. Editor: an
+  amber dot by the line number (`data-note` on the mirror's line; pieces re-render only when their own dots change).
+  Preview: the text underlined in amber with the CSS Custom Highlight API (`note-text`, `note-active`): no DOM
+  change, so the cached Markdown trees stay as they are; repainted when the preview's DOM settles (a
+  MutationObserver, 150 ms); browsers without the API get no underline and a flash on the block instead.
+- **Copy for AI.** Under its section: `- Line 146, “quote”: note` (`Lines 146–148` across lines), or
+  `- “quote” (text changed since): note`. EN + PT-BR.
+- **First load.** Every review-notes string moved from en.ts / pt-BR.ts to `lib/locales/notes.*.ts` (`useNotesText`),
+  which load with the document view: first-load JS 109.0 → 108.2 KB gzip, with this feature's strings included. The
+  palette's two new titles stay in en.ts (the palette lists them before a document's chunk is needed).
+- **Tests.** Unit (`noteTargets.test.tsx`): the plain text and its offsets, the preview's text equal to it, targets
+  from the editor, a line and the preview (k-th occurrence), repeats told apart by context, found / moved / text
+  changed / orphaned, the prompt's lines and quotes, the right occurrence underlined. Commands: the two palette
+  rows. E2E: ⌘/Ctrl + Alt + M → quote, dot, Copy for AI, the quote selecting the text, the text moving and then
+  changing; the gutter's "+" and the palette's line note; a preview selection → Note → underlined → tinted. a11y:
+  a note with its quote, an open field and the preview's Note, light and dark.
+- **Limits.** Footnotes, reference definitions and raw HTML aren't read exactly like the page; a preview selection
+  there keeps the page's quote and may show "Text changed" at once. The gutter's "+" needs a mouse (phones: the
+  palette). The text a note is being written on isn't marked while the field is open.

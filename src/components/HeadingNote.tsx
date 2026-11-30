@@ -1,14 +1,14 @@
 import { useContext } from 'react'
 import { MessageSquarePlus } from 'lucide-react'
-import { useI18n } from '../hooks/useI18n'
-import { countKey } from '../lib/i18n'
+import { useNotesText } from '../hooks/useNotesText'
+import { notesCountKey as countKey } from '../lib/notesText'
 import { HeadingNotesContext, PieceStartsContext } from './headingNotes'
 
 /** The button on a preview heading: "+ Note", or the count of its section's notes (see headingNotes.ts). */
 export function HeadingNote({ dataLine, chunk, relLine }: { dataLine?: unknown; chunk?: unknown; relLine?: unknown }) {
   const notes = useContext(HeadingNotesContext)
   const starts = useContext(PieceStartsContext)
-  const { t } = useI18n()
+  const t = useNotesText()
   if (!notes) return null
   // data-line is the source line + 1 (lib/scrollSync); in a piece, its start + data-rel-line is the same.
   const line = dataLine != null ? Number(dataLine) - 1 : chunk != null && starts ? (starts[Number(chunk)] ?? 0) + Number(relLine) - 1 : NaN

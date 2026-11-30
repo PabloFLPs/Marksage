@@ -11,6 +11,7 @@ import {
   type ResolvedNotes,
   type ReviewNote,
 } from '../lib/reviewNotes'
+import type { NoteTarget } from '../lib/noteTargets'
 
 const OPTIONS_KEY = 'marksage:notes-options'
 const TIP_KEY = 'marksage:notes-tip'
@@ -37,10 +38,17 @@ function loadTipSeen(): boolean {
   }
 }
 
+/** A note about to be written on text: what it's on, and the line to show with it. */
+export interface NoteDraft {
+  target: NoteTarget
+  line: number
+}
+
 export interface ReviewNotesState {
   resolved: ResolvedNotes
   count: number
-  add: (index: number, text: string) => void
+  /** A note on the section (outline item index) — or, with `target`, on that text in it. */
+  add: (index: number, text: string, target?: NoteTarget) => void
   update: (id: string, text: string) => void
   remove: (id: string) => void
   clear: () => void
@@ -48,6 +56,10 @@ export interface ReviewNotesState {
   /** The section whose note field is open (outline item index), or null. */
   composing: number | null
   setComposing: (index: number | null) => void
+  /** The open field is for a note on text (a selection or a line), not the whole section. */
+  draft: NoteDraft | null
+  /** Open the note field on that section for a note on text. */
+  composeOn: (index: number, draft: NoteDraft) => void
   options: NotesOptions
   setOptions: (o: NotesOptions) => void
   tipSeen: boolean
@@ -62,9 +74,18 @@ export interface ReviewNotesState {
  * `fresh` (the outline was built from the document's current text: a stale outline, mid document switch, would
  * re-anchor notes onto another document's headings).
  */
-export function useReviewNotes(docId: string | null, items: OutlineItem[], fresh: boolean): ReviewNotesState {
+export function useReviewNotes(docId: string | null, items: OutlineItem[], text: string, fresh: boolean): ReviewNotesState {
   const [notes, setNotes] = useState<ReviewNote[]>(() => (docId ? loadNotes(docId) : []))
-  const [composing, setComposing] = useState<number | null>(null)
+  const [composing, setComposingState] = useState<number | null>(null)
+  const [draft, setDraft] = useState<NoteDraft | null>(null)
+  const setComposing = useCallback((index: number | null) => {
+    setComposingState(index)
+    setDraft(null)
+  }, [])
+  const composeOn = useCallback((index: number, d: NoteDraft) => {
+    setComposingState(index)
+    setDraft(d)
+  }, [])
   const [saveFailed, setSaveFailed] = useState(false)
   const loadedFor = useRef(docId)
   if (loadedFor.current !== docId) {
@@ -72,7 +93,8 @@ export function useReviewNotes(docId: string | null, items: OutlineItem[], fresh
     loadedFor.current = docId
     const next = docId ? loadNotes(docId) : []
     setNotes(next)
-    setComposing(null)
+    setComposingState(null)
+    setDraft(null)
   }
 
   const dirty = useRef(false)
@@ -86,7 +108,7 @@ export function useReviewNotes(docId: string | null, items: OutlineItem[], fresh
     setNotes(f)
   }, [])
 
-  const resolved = useMemo(() => resolveNotes(notes, items), [notes, items])
+  const resolved = useMemo(() => resolveNotes(notes, items, text), [notes, items, text])
   // A heading renamed or moved: its notes keep following it from now on.
   useEffect(() => {
     if (!fresh || !resolved.moved.length) return
@@ -95,12 +117,13 @@ export function useReviewNotes(docId: string | null, items: OutlineItem[], fresh
   }, [resolved, fresh, change])
 
   const add = useCallback(
-    (index: number, text: string) => {
+    (index: number, body: string, target?: NoteTarget) => {
       const anchor = sectionAnchors(items)[index]
-      const body = text.trim().slice(0, NOTE_CHARS)
-      if (!anchor || !body) return
+      const note = body.trim().slice(0, NOTE_CHARS)
+      if (!anchor || !note) return
       const now = Date.now()
-      change((list) => (list.length >= NOTES_LIMIT ? list : [...list, { id: newNoteId(), anchor, text: body, createdAt: now, updatedAt: now }]))
+      const n: ReviewNote = { id: newNoteId(), anchor, text: note, ...(target ? { target } : {}), createdAt: now, updatedAt: now }
+      change((list) => (list.length >= NOTES_LIMIT ? list : [...list, n]))
     },
     [items, change],
   )
@@ -140,5 +163,5 @@ export function useReviewNotes(docId: string | null, items: OutlineItem[], fresh
     }
   }, [])
 
-  return { resolved, count: notes.length, add, update, remove, clear, attach, composing, setComposing, options, setOptions, tipSeen, dismissTip, saveFailed }
+  return { resolved, count: notes.length, add, update, remove, clear, attach, composing, setComposing, draft, composeOn, options, setOptions, tipSeen, dismissTip, saveFailed }
 }

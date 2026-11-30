@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, ClipboardCopy, Filter, Lightbulb, MessageSquarePlus, Settings2, StickyNote, X } from 'lucide-react'
 import type { OutlineItem } from '../assist/outline'
 import { plainHeading } from '../assist/sections'
-import { useI18n } from '../hooks/useI18n'
+import { useNotesText } from '../hooks/useNotesText'
 import { useKeyStyle } from '../hooks/useKeyStyle'
 import type { NotesOptions, ReviewNotesState } from '../hooks/useReviewNotes'
-import { countKey } from '../lib/i18n'
+import { notesCountKey as countKey } from '../lib/notesText'
 import { shortcut } from '../lib/keyStyle'
 import { NOTE_CHARS, NOTES_INSET, type ReviewNote } from '../lib/reviewNotes'
+import type { NotePlace } from '../lib/noteTargets'
+import type { NoteDraft } from '../hooks/useReviewNotes'
 
 /** What the Outline panel needs for review notes (DocumentView builds it; the read-only docs pages have none). */
 export interface NotesPanelProps extends ReviewNotesState {
@@ -16,6 +18,8 @@ export interface NotesPanelProps extends ReviewNotesState {
   /** Show only the sections that have notes. */
   filter: boolean
   setFilter: (on: boolean) => void
+  /** A note on text: select it in the editor / show it in the preview. */
+  onLocate: (id: string) => void
 }
 
 const ICON_BUTTON =
@@ -23,7 +27,7 @@ const ICON_BUTTON =
 
 /** The bar above the Outline: count, filter, copy options and Copy for AI — or a one-time tip while there are none. */
 export function NotesBar({ notes, sections }: { notes: NotesPanelProps; sections: number }) {
-  const { t } = useI18n()
+  const t = useNotesText()
   const [optionsOpen, setOptionsOpen] = useState(false)
   const total = notes.count
   if (total === 0) {
@@ -68,7 +72,7 @@ export function NotesBar({ notes, sections }: { notes: NotesPanelProps; sections
 }
 
 function NotesOptionsPanel({ options, setOptions, count, onClear }: { options: NotesOptions; setOptions: (o: NotesOptions) => void; count: number; onClear: () => void }) {
-  const { t } = useI18n()
+  const t = useNotesText()
   const [confirming, setConfirming] = useState(false)
   const box = 'h-3.5 w-3.5 accent-accent dark:accent-dark-accent'
   return (
@@ -110,7 +114,7 @@ function NotesOptionsPanel({ options, setOptions, count, onClear }: { options: N
 
 /** The "+" on an Outline row: opens the note field under it. Shown on hover / focus; always on touch screens. */
 export function AddNoteButton({ section, onClick }: { section: string; onClick: () => void }) {
-  const { t } = useI18n()
+  const t = useNotesText()
   const label = t('notes.addTo', { section: plainHeading(section) })
   return (
     <button
@@ -125,8 +129,20 @@ export function AddNoteButton({ section, onClick }: { section: string; onClick: 
   )
 }
 
-/** A section's notes, under its Outline row; click one to edit it. */
-export function SectionNotes({ notes, onUpdate, onRemove }: { notes: ReviewNote[]; onUpdate: (id: string, text: string) => void; onRemove: (id: string) => void }) {
+/** A section's notes, under its Outline row; click one to edit it — or, on a note on text, its quote to see where. */
+export function SectionNotes({
+  notes,
+  places,
+  onUpdate,
+  onRemove,
+  onLocate,
+}: {
+  notes: ReviewNote[]
+  places: Map<string, NotePlace | null>
+  onUpdate: (id: string, text: string) => void
+  onRemove: (id: string) => void
+  onLocate: (id: string) => void
+}) {
   const [editing, setEditing] = useState<string | null>(null)
   return (
     // Centered under its row (the same inset on both sides), with room above it: the row's highlight and the note
@@ -137,6 +153,7 @@ export function SectionNotes({ notes, onUpdate, onRemove }: { notes: ReviewNote[
           <NoteField
             key={n.id}
             initial={n.text}
+            quote={n.target && <NoteQuote quote={n.target.quote} place={places.get(n.id)} />}
             onSave={(text) => {
               onUpdate(n.id, text)
               setEditing(null)
@@ -144,18 +161,21 @@ export function SectionNotes({ notes, onUpdate, onRemove }: { notes: ReviewNote[
             onCancel={() => setEditing(null)}
           />
         ) : (
-          <NoteCard key={n.id} note={n} onEdit={() => setEditing(n.id)} onRemove={() => onRemove(n.id)} />
+          <NoteCard key={n.id} note={n} onEdit={() => setEditing(n.id)} onRemove={() => onRemove(n.id)}>
+            {n.target && <NoteQuote quote={n.target.quote} place={places.get(n.id)} onLocate={() => onLocate(n.id)} />}
+          </NoteCard>
         ),
       )}
     </div>
   )
 }
 
-function NoteCard({ note, onEdit, onRemove, children }: { note: ReviewNote; onEdit?: () => void; onRemove: () => void; children?: React.ReactNode }) {
-  const { t } = useI18n()
+function NoteCard({ note, onEdit, onRemove, children, footer }: { note: ReviewNote; onEdit?: () => void; onRemove: () => void; children?: React.ReactNode; footer?: React.ReactNode }) {
+  const t = useNotesText()
   return (
     <div className="anim-rise group/note flex items-start gap-1 rounded-md border border-amber-500/25 bg-amber-500/[0.07] py-1 pl-2 pr-1 text-xs leading-snug text-ink dark:border-amber-400/25 dark:bg-amber-400/[0.08] dark:text-dark-ink">
       <span className="min-w-0 flex-1">
+        {children}
         {onEdit ? (
           <button type="button" onClick={onEdit} title={t('notes.edit')} className="line-clamp-4 w-full whitespace-pre-wrap break-words text-left">
             {note.text}
@@ -163,7 +183,7 @@ function NoteCard({ note, onEdit, onRemove, children }: { note: ReviewNote; onEd
         ) : (
           <span className="line-clamp-4 block whitespace-pre-wrap break-words">{note.text}</span>
         )}
-        {children}
+        {footer}
       </span>
       <button type="button" onClick={onRemove} aria-label={t('notes.delete')} title={t('notes.delete')} className="tap -my-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-muted hover:text-red-600 dark:text-dark-ink-muted dark:hover:text-red-400">
         <X className="h-3 w-3" />
@@ -173,8 +193,21 @@ function NoteCard({ note, onEdit, onRemove, children }: { note: ReviewNote; onEd
 }
 
 /** The note field: ⌘/Ctrl+Enter saves, Esc cancels (without closing the phone sheet); saving it empty deletes. */
-export function NoteField({ initial = '', onSave, onCancel, label }: { initial?: string; onSave: (text: string) => void; onCancel: () => void; label?: string }) {
-  const { t } = useI18n()
+export function NoteField({
+  initial = '',
+  onSave,
+  onCancel,
+  label,
+  quote,
+}: {
+  initial?: string
+  onSave: (text: string) => void
+  onCancel: () => void
+  label?: string
+  /** A note on text: what it's on, above the field. */
+  quote?: React.ReactNode
+}) {
+  const t = useNotesText()
   const { keyStyle } = useKeyStyle()
   const [text, setText] = useState(initial)
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -187,6 +220,7 @@ export function NoteField({ initial = '', onSave, onCancel, label }: { initial?:
   }, [])
   return (
     <div className="anim-rise flex flex-col gap-1.5 rounded-md border border-accent/40 bg-surface p-1.5 dark:border-dark-accent/40 dark:bg-dark-surface">
+      {quote && <div className="px-1">{quote}</div>}
       <textarea
         ref={ref}
         value={text}
@@ -226,7 +260,7 @@ export function NoteField({ initial = '', onSave, onCancel, label }: { initial?:
 
 /** Notes whose heading is gone: attach each to a section, or delete it. */
 export function OrphanNotes({ notes, items, onAttach, onRemove }: { notes: ReviewNote[]; items: OutlineItem[]; onAttach: (id: string, index: number) => void; onRemove: (id: string) => void }) {
-  const { t } = useI18n()
+  const t = useNotesText()
   if (!notes.length) return null
   return (
     <section className="mt-2 border-t border-line px-1.5 pt-2 dark:border-dark-line" aria-labelledby="orphan-notes">
@@ -236,7 +270,11 @@ export function OrphanNotes({ notes, items, onAttach, onRemove }: { notes: Revie
       <p className="mb-1.5 px-1 text-[11px] leading-snug text-ink-muted dark:text-dark-ink-muted">{t('notes.orphansHint')}</p>
       <div className="flex flex-col gap-1">
         {notes.map((n) => (
-          <NoteCard key={n.id} note={n} onRemove={() => onRemove(n.id)}>
+          <NoteCard
+            key={n.id}
+            note={n}
+            onRemove={() => onRemove(n.id)}
+            footer={
             <span className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted dark:text-dark-ink-muted">
               <span className="min-w-0 truncate">§ {n.anchor.path.join(' › ')}</span>
               <select
@@ -254,9 +292,52 @@ export function OrphanNotes({ notes, items, onAttach, onRemove }: { notes: Revie
                 ))}
               </select>
             </span>
+            }
+          >
+            {n.target && <NoteQuote quote={n.target.quote} place={null} />}
           </NoteCard>
         ))}
       </div>
     </section>
   )
+}
+
+/**
+ * What a note on text is on: "Line 146" and the quote (two lines at most). With `onLocate`, a button that selects it
+ * in the editor / shows it in the preview. Text no longer in the document: "Text changed" instead of the line.
+ */
+export function NoteQuote({ quote, place, onLocate }: { quote: string; place: NotePlace | null | undefined; onLocate?: () => void }) {
+  const t = useNotesText()
+  const where = place
+    ? place.endLine > place.line
+      ? t('notes.lines', { from: place.line + 1, to: place.endLine + 1 })
+      : t('notes.line', { line: place.line + 1 })
+    : null
+  const body = (
+    <>
+      {where ? (
+        <span className="font-medium not-italic text-amber-800 dark:text-amber-300">{where}</span>
+      ) : (
+        <span title={t('notes.changedHint')} className="font-medium not-italic text-amber-800 dark:text-amber-300">
+          {t('notes.changed')}
+        </span>
+      )}{' '}
+      “{quote}”
+    </>
+  )
+  const cls = 'mb-0.5 line-clamp-2 block w-full break-words text-left text-[11px] italic leading-snug text-ink-muted dark:text-dark-ink-muted'
+  // Its name is what it shows, then what it does (the visible text leads the accessible name).
+  return onLocate && place ? (
+    <button type="button" onClick={onLocate} title={t('notes.locate')} className={`${cls} rounded hover:text-ink dark:hover:text-dark-ink`}>
+      {body}
+      <span className="sr-only"> — {t('notes.locate')}</span>
+    </button>
+  ) : (
+    <span className={cls}>{body}</span>
+  )
+}
+
+/** The note field's heading for a note on text being written. */
+export function DraftQuote({ draft }: { draft: NoteDraft }) {
+  return <NoteQuote quote={draft.target.quote} place={{ from: 0, to: 0, line: draft.line, endLine: draft.line }} />
 }

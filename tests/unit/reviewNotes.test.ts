@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { buildOutline } from '../../src/assist/outline'
-import { translate } from '../../src/lib/i18n'
+import { notesText } from '../../src/lib/notesText'
 import { loadNotes, notesPrompt, resolveNotes, saveNotes, sectionAnchors, sectionRange, type ReviewNote } from '../../src/lib/reviewNotes'
 import { pruneNotes } from '../../src/lib/storage'
 
 const DOC = ['# Guide', '', 'Intro.', '', '## AIF-C01', '', '### Exam facts', '', '| a | b |', '', '### Domains', '', 'text', '', '## DVA-C03', '', '### Exam facts', '', 'more', ''].join('\n')
 const items = (text = DOC) => buildOutline(text)
 const note = (path: string[], level: number, text: string, occurrence = 0, id = text): ReviewNote => ({ id, anchor: { path, level, occurrence }, text, createdAt: 1, updatedAt: 1 })
-const t = (key: Parameters<typeof translate>[1], vars?: Parameters<typeof translate>[2]) => translate('en', key, vars)
+const t = (key: Parameters<typeof notesText>[1], vars?: Parameters<typeof notesText>[2]) => notesText('en', key, vars)
 
 describe('review notes', () => {
   beforeEach(() => localStorage.clear())
@@ -51,7 +51,7 @@ describe('review notes', () => {
 
   it('Copy for AI: instruction, document, numbered sections with path and lines, notes, orphans last', () => {
     const notes = resolveNotes([note(['Guide', 'AIF-C01', 'Exam facts'], 3, 'Confirm the cost.'), note(['Guide', 'Gone'], 2, 'Old one.')], items())
-    const out = notesPrompt({ notes, items: items(), text: DOC, filename: 'guide.md', options: { includeText: false, onlyChanged: false }, t })
+    const out = notesPrompt({ notes, items: items(), text: DOC, filename: 'guide.md', untitled: 'Untitled', options: { includeText: false, onlyChanged: false }, t })
     expect(out).toBe(
       [
         'Revise this Markdown document using my review notes below.',
@@ -77,7 +77,7 @@ describe('review notes', () => {
   it('with section text: a fence longer than any inside the section; "only the changed sections" asks for those', () => {
     const doc = '# A\n\n```js\nx\n```\n'
     const notes = resolveNotes([note(['A'], 1, 'n')], buildOutline(doc))
-    const out = notesPrompt({ notes, items: buildOutline(doc), text: doc, filename: null, options: { includeText: true, onlyChanged: true }, t })
+    const out = notesPrompt({ notes, items: buildOutline(doc), text: doc, filename: null, untitled: 'Untitled', options: { includeText: true, onlyChanged: true }, t })
     expect(out).toContain('   ````markdown\n   # A\n\n   ```js\n   x\n   ```\n   ````')
     expect(out).toContain('Reply with only the sections you changed, each with its heading.')
     expect(out).toContain('Document: Untitled')
@@ -85,7 +85,7 @@ describe('review notes', () => {
 
   it('PT-BR: the instruction in the app language', () => {
     const notes = resolveNotes([note(['Guide'], 1, 'n')], items())
-    const out = notesPrompt({ notes, items: items(), text: DOC, filename: 'g.md', options: { includeText: false, onlyChanged: false }, t: (k, v) => translate('pt-BR', k, v) })
+    const out = notesPrompt({ notes, items: items(), text: DOC, filename: 'g.md', untitled: 'Sem título', options: { includeText: false, onlyChanged: false }, t: (k, v) => notesText('pt-BR', k, v) })
     expect(out.split('\n')[0]).toBe('Revise este documento Markdown usando as minhas notas de revisão abaixo.')
     expect(out).toContain('(linhas 1–19)')
   })

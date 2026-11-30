@@ -27,8 +27,12 @@ import { countRemoteImages } from '../lib/remoteImages'
 import { editorLineTops } from '../lib/scrollSync'
 import { copyTextToClipboard } from '../lib/file'
 import { notesPrompt } from '../lib/reviewNotes'
-import { useReviewNotes } from '../hooks/useReviewNotes'
+import { lineTarget, plainText, targetAt } from '../lib/noteTargets'
+import { canHighlight, rangeOf, selectionTarget, setHighlight } from '../lib/noteHighlights'
+import { useReviewNotes, type NoteDraft } from '../hooks/useReviewNotes'
+import { useNotesText } from '../hooks/useNotesText'
 import type { NotesPanelProps } from './ReviewNotes'
+import { SelectionNote } from './SelectionNote'
 
 const PANEL_TABS: PanelTab[] = ['outline', 'document', 'suggestions']
 /**
@@ -87,6 +91,10 @@ export interface DocumentViewProps {
 export interface NotesApi {
   /** Open the Outline with a note field on the section at the caret (editor) or on screen (preview). */
   addHere: () => void
+  /** A note on the editor's selection (none: the caret's line). */
+  addOnSelection: () => void
+  /** A note on the caret's line. */
+  addOnLine: () => void
   copy: () => void
   show: () => void
 }
@@ -140,7 +148,8 @@ export function DocumentView(p: DocumentViewProps) {
   }, [textareaRef])
 
   const pasteHere = t(isTouch ? 'editor.pasteHereTouch' : 'editor.pasteHere', { keys: shortcut(['mod', 'v'], keyStyle) })
-  const editor = (
+  // Built where it's placed, below: it shows the review notes (defined further down).
+  const renderEditor = () => (
     <MarkdownEditor
       value={document.content}
       onChange={updateContent}
@@ -148,6 +157,7 @@ export function DocumentView(p: DocumentViewProps) {
       placeholder={p.pasteHint ? pasteHere : undefined}
       {...(assist.enabled ? assist.handlers : {})}
       overlayActive={assist.enabled && !!assist.suggestion}
+      {...(readOnly || !outline.items.length ? {} : { notedLines, onLineNote: noteOnLine, lineNoteLabel })}
     >
       <Presence
         show={assist.enabled && !!assist.suggestion}
@@ -268,24 +278,76 @@ export function DocumentView(p: DocumentViewProps) {
     [outlineNav, isDesktop, closeOutline],
   )
   // Review notes (lib/reviewNotes): on the Outline's sections; none for read-only documents.
-  const notes = useReviewNotes(readOnly ? null : document.id, outline.items, outline.text === document.content)
+  const notes = useReviewNotes(readOnly ? null : document.id, outline.items, outline.text, outline.text === document.content)
+  const tn = useNotesText()
   const [notesCopied, setNotesCopied] = useState(false)
   const [notesFilter, setNotesFilter] = useState(false)
   const copiedTimer = useRef<number | null>(null)
   useEffect(() => () => void (copiedTimer.current && window.clearTimeout(copiedTimer.current)), [])
   const { onNotesCount, onNotesError } = p
   const copyNotes = useCallback(async () => {
-    const prompt = notesPrompt({ notes: notes.resolved, items: outline.items, text: outline.text, filename: document.filename, options: notes.options, t })
+    const prompt = notesPrompt({ notes: notes.resolved, items: outline.items, text: outline.text, filename: document.filename, untitled: t('doc.untitled'), options: notes.options, t: tn })
     if (!(await copyTextToClipboard(prompt))) return onNotesError()
     setNotesCopied(true)
     if (copiedTimer.current) window.clearTimeout(copiedTimer.current)
     copiedTimer.current = window.setTimeout(() => setNotesCopied(false), 2500)
-  }, [notes.resolved, notes.options, outline.items, outline.text, document.filename, t, onNotesError])
+  }, [notes.resolved, notes.options, outline.items, outline.text, document.filename, t, tn, onNotesError])
   useEffect(() => onNotesCount(readOnly ? 0 : notes.count), [notes.count, readOnly, onNotesCount])
   const showOutlineTab = useCallback(() => {
     if (openPanelTab !== 'outline') toggleTab('outline')
   }, [openPanelTab, toggleTab])
-  const { setComposing } = notes
+  const { setComposing, composeOn } = notes
+  // Notes on text (a selection or a line): on the innermost section at that line — the first one for an intro above
+  // every heading. No headings, no notes (as for sections).
+  const sectionAt = useCallback(
+    (line: number) => {
+      let index = 0
+      outline.items.forEach((item, i) => {
+        if (item.line <= line) index = i
+      })
+      return index
+    },
+    [outline.items],
+  )
+  const composeDraft = useCallback(
+    (draft: NoteDraft | null, line: number) => {
+      if (!outline.items.length) return
+      showOutlineTab()
+      if (draft) composeOn(sectionAt(draft.line), draft)
+      else setComposing(sectionAt(line)) // a blank line: a note on its section
+    },
+    [outline.items.length, showOutlineTab, composeOn, setComposing, sectionAt],
+  )
+  const noteOnLine = useCallback(
+    (line: number) => {
+      const text = textareaRef.current?.value ?? document.content
+      const target = lineTarget(text, plainText(text), line)
+      composeDraft(target && { target, line }, line)
+    },
+    [composeDraft, textareaRef, document.content],
+  )
+  const noteOnSelection = useCallback(() => {
+    const ta = textareaRef.current
+    if (!ta) return
+    const { selectionStart: from, selectionEnd: to, value } = ta
+    const line = value.slice(0, from).split('\n').length - 1
+    if (from === to) return noteOnLine(line)
+    const target = targetAt(plainText(value), from, to, 'selection')
+    if (!target) return noteOnLine(line)
+    composeDraft({ target, line }, line)
+  }, [textareaRef, noteOnLine, composeDraft])
+  // ⌘/Ctrl + Alt + M in the editor (as Google Docs' "comment"): a note on the selection, or on the caret's line.
+  // By the key's place (`code`): on a Mac, Option + M types "µ".
+  useEffect(() => {
+    if (readOnly || !editing) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target !== textareaRef.current || !(e.metaKey || e.ctrlKey) || !e.altKey || e.shiftKey || e.code !== 'KeyM') return
+      e.preventDefault()
+      noteOnSelection()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [readOnly, editing, textareaRef, noteOnSelection])
   useEffect(() => {
     p.notesApi.current = readOnly
       ? null
@@ -300,6 +362,12 @@ export function DocumentView(p: DocumentViewProps) {
             if (!outline.items.length) return
             showOutlineTab()
             setComposing(index)
+          },
+          addOnSelection: () => (editing ? noteOnSelection() : p.notesApi.current?.addHere()),
+          addOnLine: () => {
+            const ta = textareaRef.current
+            if (editing && ta) noteOnLine(ta.value.slice(0, ta.selectionStart).split('\n').length - 1)
+            else p.notesApi.current?.addHere()
           },
           copy: () => void copyNotes(),
           show: () => {
@@ -332,7 +400,99 @@ export function DocumentView(p: DocumentViewProps) {
       },
     }
   }, [readOnly, notes.resolved, outline.items, showOutlineTab, setComposing, outlineNav])
-  const notesPanel: NotesPanelProps | undefined = readOnly ? undefined : { ...notes, onCopy: () => void copyNotes(), copied: notesCopied, filter: notesFilter, setFilter: setNotesFilter }
+
+  // Notes on text: dots in the editor's gutter, the text underlined in the preview, and a jump to it from the Outline.
+  const notedLines = useMemo(() => {
+    const lines = new Set<number>()
+    for (const place of notes.resolved.places.values()) if (place) lines.add(place.line)
+    return lines
+  }, [notes.resolved])
+  const lineNoteLabel = useCallback((line: number) => tn('notes.addOnLine', { line }), [tn])
+  const previewRoot = useCallback(() => (editing ? (isDesktop ? previewPaneRef.current : null) : previewScrollRef.current), [editing, isDesktop])
+  const targetQuotes = useMemo(() => {
+    const quotes = new Map<string, string>()
+    for (const list of notes.resolved.byItem.values()) for (const n of list) if (n.target) quotes.set(n.id, n.target.quote)
+    return quotes
+  }, [notes.resolved])
+  useEffect(() => {
+    const root = previewRoot()
+    if (!visible || readOnly || !root || !canHighlight() || !targetQuotes.size) return
+    let timer = 0
+    const paint = () => {
+      timer = 0
+      const plain = plainText(outline.text)
+      const ranges: Range[] = []
+      for (const [id, quote] of targetQuotes) {
+        const place = notes.resolved.places.get(id)
+        const range = place && rangeOf(root, place, quote, outline.text, plain)
+        if (range) ranges.push(range)
+      }
+      setHighlight('note-text', ranges)
+    }
+    paint()
+    // The preview renders after the text (deferred, long documents in pieces): underline again once it settles.
+    const mo = new MutationObserver(() => {
+      if (!timer) timer = window.setTimeout(paint, 150)
+    })
+    mo.observe(root, { childList: true, subtree: true, characterData: true })
+    return () => {
+      mo.disconnect()
+      window.clearTimeout(timer)
+      setHighlight('note-text', [])
+    }
+  }, [visible, readOnly, previewRoot, targetQuotes, notes.resolved, outline.text])
+  const flashTimer = useRef(0)
+  useEffect(() => () => window.clearTimeout(flashTimer.current), [])
+  const locateNote = useCallback(
+    (id: string) => {
+      const place = notes.resolved.places.get(id)
+      const quote = targetQuotes.get(id)
+      if (!place || !quote) return
+      if (!isDesktop) closeOutline()
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const ta = textareaRef.current
+      if (editing && ta) {
+        // The editor: the text selected, its line a third of the way down.
+        const top = editorLineTops(ta)[place.line] ?? 0
+        ta.scrollTo({ top: Math.max(0, top - ta.clientHeight / 3), behavior: smooth ? 'smooth' : 'auto' })
+        ta.focus({ preventScroll: true })
+        ta.setSelectionRange(place.from, place.to)
+      }
+      const root = previewRoot()
+      if (!root) return
+      const block = elementForLine(root, place.line)
+      if (!editing) block?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
+      const range = canHighlight() ? rangeOf(root, place, quote, outline.text, plainText(outline.text)) : null
+      window.clearTimeout(flashTimer.current)
+      if (range) {
+        setHighlight('note-active', [range])
+        flashTimer.current = window.setTimeout(() => setHighlight('note-active', []), 2000)
+      } else if (block) {
+        block.classList.remove('suggest-flash')
+        void block.offsetWidth // restart the animation
+        block.classList.add('suggest-flash')
+        flashTimer.current = window.setTimeout(() => block.classList.remove('suggest-flash'), 2200)
+      }
+    },
+    [notes.resolved, targetQuotes, isDesktop, closeOutline, textareaRef, editing, previewRoot, outline.text],
+  )
+  // "+ Note" by a selection in the preview: the note field opens on it.
+  const noteOnPreviewRange = useCallback(
+    (range: Range) => {
+      const root = previewRoot()
+      if (!root) return
+      const found = selectionTarget(root, range, outline.text, plainText(outline.text))
+      if (found) composeDraft(found, found.line)
+    },
+    [previewRoot, outline.text, composeDraft],
+  )
+  const notesPanel: NotesPanelProps | undefined = readOnly
+    ? undefined
+    : { ...notes, onCopy: () => void copyNotes(), copied: notesCopied, filter: notesFilter, setFilter: setNotesFilter, onLocate: locateNote }
+  const selectionNote = (rootRef: RefObject<HTMLElement | null>) =>
+    readOnly || !outline.items.length ? null : (
+      <SelectionNote rootRef={rootRef} enabled={visible} label={tn('notes.selectionAdd')} short={tn('notes.selectionAddShort')} onNote={noteOnPreviewRange} />
+    )
 
   const docBar = (
     <div ref={p.docBarRef}>
@@ -392,13 +552,14 @@ export function DocumentView(p: DocumentViewProps) {
                       <MarkdownPreview content={previewContent} readability={assist.readability} emptyHint={p.pasteHint ? pasteHere : t('preview.empty')} remoteImages={p.remoteImages} />
                     </HeadingNotesContext.Provider>
                     <ScrollJump />
+                    {selectionNote(previewPaneRef)}
                   </main>
                 }
-                right={<main className="h-full">{editor}</main>}
+                right={<main className="h-full">{renderEditor()}</main>}
               />
             ) : (
               <>
-                <main className={`min-h-0 flex-1 ${editorClosing ? 'anim-slide-out-right' : 'anim-slide-in-right'}`}>{editor}</main>
+                <main className={`min-h-0 flex-1 ${editorClosing ? 'anim-slide-out-right' : 'anim-slide-in-right'}`}>{renderEditor()}</main>
                 <div className="shrink-0 border-t border-line bg-surface p-3 dark:border-dark-line dark:bg-dark-surface">
                   <button
                     type="button"
@@ -420,6 +581,7 @@ export function DocumentView(p: DocumentViewProps) {
                 <MarkdownPreview content={previewContent} readability={assist.readability} remoteImages={p.remoteImages} emptyHint={readOnly ? undefined : t('preview.emptyDoc')} />
               </HeadingNotesContext.Provider>
               <ScrollJump />
+              {selectionNote(previewScrollRef)}
             </main>
           )}
         </div>

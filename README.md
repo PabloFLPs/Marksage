@@ -34,8 +34,7 @@ on the models that didn't ship are mine.
   ready to paste into. **Live split editor** with a resizable divider and **synced scrolling** (preview and
   editor stay on the same passage); start/end buttons on long documents
 - **Fast on long documents** — the preview follows the text at low priority and renders in pieces split at
-  headings, so a keystroke re-renders only the piece it's in (same HTML as one parse); highlighted code blocks
-  and Outline answers are cached. On a 270 KB, 400-section file typing went from ~400 ms to ~20 ms extra per key;
+  headings, so a keystroke re-renders only the piece it's in (same HTML as one parse). On a 270 KB, 400-section file typing went from ~400 ms to ~20 ms extra per key;
   opening the editor on a 600-line, 35 KB document went from a ~190 ms stall and a stuttering slide to ~70 ms
 - **Smart Assist** (local, on by default in Rules mode; one click to turn off): code-fence language, smart paste (CSV/TSV/aligned text → table,
   lists, JSON/code → fenced block), structure hints (`**Title**` → heading, `-item` / `• item` → list,
@@ -58,9 +57,10 @@ on the models that didn't ship are mine.
   **Document** tab shows what the file looks like, reading time, readability, tone signals and things worth a
   look (heading jumps, untagged code, images without alt text…). Its **Suggestions** tab lists every fix Smart
   Assist would offer in the document (click → it opens in the editor)
-- **Review notes** — reviewing a document an AI wrote? Leave notes on its sections from the Outline or a preview
-  heading's **Note**, then **Copy for AI**: one precise request (instruction, each section's path, lines and notes)
-  to paste back into the AI chat. Kept with the document in the browser, never in the file
+- **Review notes** — reviewing a document an AI wrote? Leave notes on its sections, lines or any selected text
+  (the Outline's **+**, a heading's **Note**, the editor's gutter, `⌘/Ctrl ⌥ M`), then **Copy for AI**: one precise
+  request (each section's path and lines, each note's line and quote) to paste back into the AI chat. Kept in the
+  browser, never in the file
 - **Code blocks** with syntax colors (~30 languages, loaded only when needed) and a copy button
 - **Mermaid diagrams** — a ` ```mermaid ` block is drawn as its diagram (Mermaid loads the first time a document has
   one, ~650 KB), with a Diagram / Code switch; a diagram with a mistake shows its code and Mermaid's reason

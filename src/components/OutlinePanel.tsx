@@ -9,7 +9,8 @@ import { useI18n } from '../hooks/useI18n'
 import { countKey } from '../lib/i18n'
 import { DocumentTab } from './DocumentTab'
 import { SuggestionsTab, type SuggestionsTabProps } from './SuggestionsTab'
-import { AddNoteButton, NoteField, NotesBar, OrphanNotes, SectionNotes, type NotesPanelProps } from './ReviewNotes'
+import { AddNoteButton, DraftQuote, NoteField, NotesBar, OrphanNotes, SectionNotes, type NotesPanelProps } from './ReviewNotes'
+import { useNotesText } from '../hooks/useNotesText'
 import { NOTES_INSET } from '../lib/reviewNotes'
 
 export type PanelTab = 'outline' | 'document' | 'suggestions'
@@ -38,6 +39,7 @@ interface OutlinePanelProps {
 
 export function OutlinePanel({ items, status, activeLine, onSelect, onHover, onClose, variant, closing = false, tab, onTabChange, text, filename, suggestions, notes }: OutlinePanelProps) {
   const { t } = useI18n()
+  const tn = useNotesText()
   const minLevel = items.reduce((m, i) => Math.min(m, i.level), 6)
   const typed = items.filter((i) => i.type).length
   const tabs: PanelTab[] = suggestions ? ['outline', 'document', 'suggestions'] : ['outline', 'document']
@@ -152,13 +154,20 @@ export function OutlinePanel({ items, status, activeLine, onSelect, onHover, onC
                       onHover={(on) => onHover(on ? item.line : null)}
                       onAddNote={notes ? () => notes.setComposing(i) : undefined}
                     >
-                      {notes && own && <SectionNotes notes={own} onUpdate={notes.update} onRemove={notes.remove} />}
+                      {notes && own && <SectionNotes notes={own} places={notes.resolved.places} onUpdate={notes.update} onRemove={notes.remove} onLocate={notes.onLocate} />}
                       {notes && notes.composing === i && (
                         <div className="pb-1.5 pt-1.5" style={{ paddingInline: NOTES_INSET }}>
                           <NoteField
-                            label={t('notes.addTo', { section: plainHeading(item.heading) })}
+                            label={
+                              notes.draft
+                                ? notes.draft.target.kind === 'line'
+                                  ? tn('notes.addOnLine', { line: notes.draft.line + 1 })
+                                  : tn('notes.addOnSelection', { quote: notes.draft.target.quote.length > 60 ? `${notes.draft.target.quote.slice(0, 60)}…` : notes.draft.target.quote })
+                                : tn('notes.addTo', { section: plainHeading(item.heading) })
+                            }
+                            quote={notes.draft && <DraftQuote draft={notes.draft} />}
                             onSave={(text) => {
-                              notes.add(i, text)
+                              notes.add(i, text, notes.draft?.target)
                               notes.setComposing(null)
                             }}
                             onCancel={() => notes.setComposing(null)}

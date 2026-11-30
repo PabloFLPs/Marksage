@@ -35,6 +35,28 @@ for (const theme of ['light', 'dark'] as const) {
       await scan(page, 'editor + Outline')
     })
 
+    test('review notes on text: a note with its quote, the field for another, and the preview’s “+ Note”', async ({ page }) => {
+      await openSample(page)
+      await page.getByRole('group', { name: 'Outline and document insights' }).getByRole('button', { name: 'Outline', exact: true }).click()
+      await page.locator('textarea').evaluate((ta: HTMLTextAreaElement) => {
+        const at = ta.value.indexOf('\n\n') + 2
+        ta.focus()
+        ta.setSelectionRange(at, at + 12)
+      })
+      await page.keyboard.press('ControlOrMeta+Alt+m')
+      await page.keyboard.type('Shorter.')
+      await page.keyboard.press('ControlOrMeta+Enter')
+      await page.keyboard.press('ControlOrMeta+Alt+m')
+      await page.locator('.markdown-body p').first().evaluate((p) => {
+        const range = document.createRange()
+        range.selectNodeContents(p)
+        getSelection()!.removeAllRanges()
+        getSelection()!.addRange(range)
+      })
+      await expect(page.getByRole('button', { name: 'Add a review note on the selected text' })).toBeVisible()
+      await scan(page, 'review notes on text')
+    })
+
     // #privacy: About scrolled to Privacy & storage. The #about scan missed its in-text links (launch QA D20).
     for (const hash of ['#about', '#privacy', '#smart-assist', '#models', '#story']) {
       test(`page ${hash}`, async ({ page }) => {

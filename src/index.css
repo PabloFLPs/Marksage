@@ -936,6 +936,36 @@ body {
   background: var(--color-dark-surface-raised);
 }
 
+/* Review notes on text (Implementation Context §54). Editor: an amber dot in the gutter's left part, where the "+"
+   shows on hover (GutterNote). Preview: the noted text underlined (CSS Custom Highlight API, lib/noteHighlights); the
+   one just jumped to, tinted for a moment. */
+.line-mirror > div[data-note]::after {
+  content: '';
+  visibility: visible;
+  position: absolute;
+  top: calc(0.875rem - 3px);
+  right: calc(100% + 0.75rem + var(--gutter) - 23px);
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-amber-500);
+}
+@media (min-width: 640px) {
+  .line-mirror > div[data-note]::after {
+    right: calc(100% + 1rem + var(--gutter) - 23px);
+  }
+}
+.gutter-note:hover {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+::highlight(note-text) {
+  text-decoration: underline 2px color-mix(in srgb, var(--color-amber-500) 75%, transparent);
+  text-underline-offset: 3px;
+}
+::highlight(note-active) {
+  background-color: color-mix(in srgb, var(--color-amber-400) 35%, transparent);
+}
+
 /* ---------- Editor line numbers ----------
    The mirror (MarkdownEditor's LineNumbers) wraps exactly like the textarea; its text stays invisible and each line
    shows its number in the gutter to the left. The number's line box is the text's (leading-7), so they align. */

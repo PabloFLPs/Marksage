@@ -61,6 +61,7 @@ src/
                           script: a new `step` gets one, with `demo.stepN` / `demo.sceneN`) start a scene and fill as it
                           plays (the current label is accent-strong: accent is under 4.5 : 1 on its fill); Replay restarts the current one. `inert` + one sr-only line; plays only on screen;
                           Pause (WCAG 2.2.2); reduced motion = the last frame + Play
+    SelectionNote.tsx     review notes: "+ Note" under text selected in the preview (its range → a note on that text)
     PageLoad.tsx          <PageLoading> + <PageLoadBoundary> (Try again / Back) for lazily loaded pages
     motion.tsx            <Presence> (exit animations) and <CollapseX> (toolbar width collapse)
     AboutPage.tsx         feature docs + Appearance (app icon, key style) — keep in sync with features
@@ -119,7 +120,7 @@ training/                 Own models' pipeline (collect → split → train; bui
 - **Buttons:** header buttons lift on hover automatically (`header button:hover`); non-button controls use `.press`.
   Touch screens get ≥ 40 px targets (`@media (pointer: coarse)` in `index.css`): header buttons, tabs, `.code-copy`,
   the diagram switch and anything with `.tap` — add `.tap` to small tappable controls.
-- **i18n:** every user-facing string goes through `useI18n().t(key)`; add keys to `src/lib/locales/en.ts` (source) and `pt-BR.ts`. Long-form copy (About page) uses the `x(en, pt)` helper; the Smart Assist docs exist as `docs/SMART-ASSIST.md` + `.pt-BR.md`.
+- **i18n:** every user-facing string goes through `useI18n().t(key)`; add keys to `src/lib/locales/en.ts` (source) and `pt-BR.ts` — except review notes' strings, in `notes.en.ts` / `notes.pt-BR.ts` through `useNotesText()` (they load with the document view, not the first page). Long-form copy (About page) uses the `x(en, pt)` helper; the Smart Assist docs exist as `docs/SMART-ASSIST.md` + `.pt-BR.md`.
 - **PT-BR voice** (Pablo approved, 2026-11-05 — the rewrite of every PT surface): written as a Brazilian engineer
   would say it, from the meaning, not sentence by sentence. "Você"; the imperative in the UI; short sentences (one
   idea each, ~16 words on average — longer reads "formal" to the Document tab); active voice ("quem lê os arquivos é
@@ -220,6 +221,18 @@ implied endorsement, the affiliation note stays (SMART-ASSIST §1.1).
   `HeadingNotesContext` (DocumentView; counts by heading line, `add` / `open`), so the cached Markdown trees never
   re-render for notes; in pieces, `PieceStartsContext` gives the line. No text inside (CSS `content`): a heading's
   textContent (anchor slugs, tests) stays its own. No context, no button (docs pages, read-only).
+  Notes on text (Implementation Context §54; `lib/noteTargets.ts`, `lib/noteHighlights.ts`): `ReviewNote.target` =
+  `{ kind: 'selection' | 'line', quote, before, after }` — the quote as read (`plainText`: Markdown stripped,
+  whitespace collapsed, each character mapped to its source offset; ≤ 500 chars, 32 of context either side). After
+  its section is resolved: found there (best context match) → else the only one in the document → moved
+  (re-anchored, saved when `fresh`) → else "Text changed" on its section (`places` null); no section either →
+  orphaned. Made from the editor (⌘/Ctrl+Alt+M by `code` — Option+M types "µ" on a Mac; the gutter's "+",
+  `GutterNote`; palette `note-selection` / `note-line`) and the preview (`SelectionNote`; `selectionTarget` reads the
+  page's text the way `plainText` reads the source — a unit test holds the two equal on a mixed document). Shown:
+  line + quote in the Outline (click → `locateNote`), `data-note` dots on the mirror's lines, the preview's text
+  underlined with the CSS Custom Highlight API (`note-text`, `note-active`; nothing where unsupported). Their strings
+  live in `lib/locales/notes.*.ts` (`useNotesText`, the document view's chunk), not en.ts — the first load had no room;
+  the palette's titles stay in en.ts.
   `explanation`, `glossary`, `roadmap` are heading-only (`HEADING_ONLY_TYPES`; `SECTION_TYPES` vs `MODEL_SECTION_TYPES`,
   see training/README.md). A new type needs: phrases in `sections.ts`, an icon (`sectionIcons.ts`), EN + PT labels,
   fixtures, the About count, and docs §3/§4.4 + MODELS §7/§8; a model type also a rebuild + retrain + new file version. The docs pages

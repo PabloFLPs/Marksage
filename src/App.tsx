@@ -373,6 +373,8 @@ export default function App() {
   const [notesCount, setNotesCount] = useState(0)
   const onNotesError = useCallback(() => setError('error.copyFailed'), [setError])
   const addNote = useCallback(() => notesApi.current?.addHere(), [])
+  const addNoteOnSelection = useCallback(() => notesApi.current?.addOnSelection(), [])
+  const addNoteOnLine = useCallback(() => notesApi.current?.addOnLine(), [])
   const copyNotes = useCallback(() => notesApi.current?.copy(), [])
   const showNotes = useCallback(() => notesApi.current?.show(), [])
   const docBarObserver = useRef<IntersectionObserver | null>(null)
@@ -418,6 +420,8 @@ export default function App() {
     notesCount: hasDocument && !showAbout ? notesCount : 0,
     applyEdit,
     addNote,
+    addNoteOnSelection,
+    addNoteOnLine,
     copyNotes,
     showNotes,
     onOpenHistory: handleOpenHistory,

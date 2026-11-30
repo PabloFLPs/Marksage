@@ -171,3 +171,95 @@ test('+ Note works on a long document rendered in pieces: the note lands on that
   await heading.getByRole('button', { name: 'Add a review note to this section' }).click()
   await expect(page.getByRole('navigation', { name: 'Outline' }).getByRole('textbox', { name: 'Add a note to “Late”' })).toBeFocused()
 })
+
+// Notes on a selection or a line (Implementation Context §54).
+const TEXT_DOC = ['# Guide', '', 'Intro with **bold** words.', '', '## Exam facts', '', 'The fee is USD 100 per attempt.', '', '## Domains', '', 'Four domains, weighted by exam share.', ''].join('\n')
+
+async function select(page: Page, text: string) {
+  await page.locator('textarea').evaluate((ta: HTMLTextAreaElement, t) => {
+    const at = ta.value.indexOf(t)
+    ta.focus()
+    ta.setSelectionRange(at, at + t.length)
+  }, text)
+}
+
+test('a note on a selection in the editor: ⌘/Ctrl + Alt + M, the quote and its line, the gutter’s dot, Copy for AI', async ({ page }) => {
+  await page.goto('/')
+  await newDocument(page, TEXT_DOC)
+  const nav = await openOutline(page)
+  await select(page, 'USD 100')
+  await page.keyboard.press('ControlOrMeta+Alt+m')
+  const field = nav.getByRole('textbox', { name: 'Add a note on “USD 100”' })
+  await expect(field).toBeFocused()
+  await expect(nav.getByText('Line 7 “USD 100”')).toBeVisible()
+  await field.fill('Confirm it on the official page.')
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(nav.getByText('Confirm it on the official page.')).toBeVisible()
+  await expect(page.locator('.line-mirror > div[data-n="7"][data-note]')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Copy for AI' }).click()
+  await expect.poll(() => copied(page)).toContain('1. § Guide › Exam facts (lines 5–7)\n   - Line 7, “USD 100”: Confirm it on the official page.')
+
+  // Its quote selects it in the editor.
+  await page.locator('textarea').evaluate((ta: HTMLTextAreaElement) => ta.setSelectionRange(0, 0))
+  await nav.getByRole('button', { name: 'Line 7 “USD 100” — Show it in the document' }).click()
+  await expect.poll(() => page.locator('textarea').evaluate((ta: HTMLTextAreaElement) => ta.value.slice(ta.selectionStart, ta.selectionEnd))).toBe('USD 100')
+
+  // The text moves to another section: the note goes with it. Then it changes: "Text changed", still on its section.
+  await page.locator('textarea').fill(TEXT_DOC.replace('The fee is USD 100 per attempt.', 'The fee is listed below.').replace('exam share.', 'exam share; USD 100 each.'))
+  await page.getByRole('button', { name: 'Copy for AI' }).click()
+  await expect.poll(() => copied(page)).toContain('§ Guide › Domains (lines 9–11)\n   - Line 11, “USD 100”')
+  await page.locator('textarea').fill(TEXT_DOC.replace('The fee is USD 100 per attempt.', 'The fee is listed below.'))
+  await expect(nav.getByText('Text changed')).toBeVisible()
+  await expect(page.locator('.line-mirror > div[data-note]')).toHaveCount(0)
+})
+
+test('a note on a line: the gutter’s “+”, and the palette at the caret', async ({ page }) => {
+  await page.goto('/')
+  await newDocument(page, TEXT_DOC)
+  const nav = await openOutline(page)
+  // The gutter's "+" follows the pointer, by the line it's next to (the panel's slide-in waited out by hover()).
+  const row = await page.locator('.line-mirror > div[data-n="11"]').boundingBox()
+  const gutter = page.locator('.editor-lines > div').first()
+  await gutter.hover({ position: { x: 20, y: row!.y - (await gutter.boundingBox())!.y + 10 } })
+  await page.getByRole('button', { name: 'Add a note on line 11' }).click()
+  const field = nav.getByRole('textbox', { name: 'Add a note on line 11' })
+  await expect(field).toBeFocused()
+  await expect(nav.getByText('Line 11 “Four domains, weighted by exam share.”')).toBeVisible()
+  await field.fill('Give the weights.')
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(page.locator('.line-mirror > div[data-n="11"][data-note]')).toHaveCount(1)
+
+  await page.locator('textarea').evaluate((ta: HTMLTextAreaElement) => {
+    const at = ta.value.indexOf('Intro')
+    ta.focus()
+    ta.setSelectionRange(at + 2, at + 2)
+  })
+  await palette(page, 'add a note on this line')
+  await expect(nav.getByRole('textbox', { name: 'Add a note on line 3' })).toBeFocused()
+  await expect(nav.getByText('Line 3 “Intro with bold words.”')).toBeVisible()
+})
+
+test('a note on text selected in the preview: “+ Note” by the selection, then the text underlined', async ({ page }) => {
+  await openStoredInPreview(page, TEXT_DOC)
+  await page.locator('.markdown-body p', { hasText: 'The fee' }).evaluate((p) => {
+    const node = p.firstChild as Text
+    const at = node.data.indexOf('USD 100')
+    const range = document.createRange()
+    range.setStart(node, at)
+    range.setEnd(node, at + 'USD 100'.length)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(range)
+  })
+  await page.getByRole('button', { name: 'Add a review note on the selected text' }).click()
+  const nav = page.getByRole('navigation', { name: 'Outline' })
+  const field = nav.getByRole('textbox', { name: 'Add a note on “USD 100”' })
+  await expect(field).toBeFocused()
+  await field.fill('Per attempt? Say so once.')
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(page.locator('.markdown-body h2', { hasText: 'Exam facts' }).getByRole('button', { name: '1 review note on this section' })).toBeVisible()
+  const highlighted = (name: string) => page.evaluate((n) => (CSS as unknown as { highlights: Map<string, Set<Range>> }).highlights.get(n)?.values().next().value?.toString() ?? '', name)
+  await expect.poll(() => highlighted('note-text')).toBe('USD 100')
+  await nav.getByRole('button', { name: 'Line 7 “USD 100” — Show it in the document' }).click()
+  await expect.poll(() => highlighted('note-active')).toBe('USD 100')
+})

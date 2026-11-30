@@ -57,6 +57,9 @@ export interface CommandActions {
   applyEdit: (edit: EditName) => void
   /** Review notes: a note field on the section at the caret / on screen; Copy for AI; the Outline showing them. */
   addNote: () => void
+  /** A note on the editor's selection (none: the caret's line) / on the caret's line. */
+  addNoteOnSelection: () => void
+  addNoteOnLine: () => void
   copyNotes: () => void
   showNotes: () => void
 }
@@ -214,6 +217,29 @@ export const COMMANDS: readonly CommandDefinition[] = [
     keywords: fixed('review note comment feedback annotate section ai revisão nota comentário anotar seção ia'),
     when: (ctx) => onDocument(ctx) && !ctx.readOnly,
     run: (_ctx, a) => a.addNote(),
+    destructive: false,
+    needsSelection: false,
+  },
+  {
+    id: 'note-selection',
+    group: 'document',
+    icon: fixed(MessageSquarePlus),
+    title: fixed({ key: 'palette.noteSelection' }),
+    keywords: fixed('review note comment selection selected text quote ai revisão nota comentário seleção trecho selecionado citar ia'),
+    keys: ['mod', 'alt', 'm'],
+    when: (ctx) => inEditor(ctx) && ctx.hasSelection,
+    run: (_ctx, a) => a.addNoteOnSelection(),
+    destructive: false,
+    needsSelection: true,
+  },
+  {
+    id: 'note-line',
+    group: 'document',
+    icon: fixed(MessageSquarePlus),
+    title: fixed({ key: 'palette.noteLine' }),
+    keywords: fixed('review note comment line ai revisão nota comentário linha ia'),
+    when: inEditor,
+    run: (_ctx, a) => a.addNoteOnLine(),
     destructive: false,
     needsSelection: false,
   },

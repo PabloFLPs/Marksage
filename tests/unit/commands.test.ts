@@ -41,6 +41,8 @@ function spyActions(): CommandActions {
     openPrivacy: vi.fn(),
     applyEdit: vi.fn(),
     addNote: vi.fn(),
+    addNoteOnSelection: vi.fn(),
+    addNoteOnLine: vi.fn(),
     copyNotes: vi.fn(),
     showNotes: vi.fn(),
   }
@@ -64,7 +66,7 @@ describe('command registry', () => {
 
   it('an open document in the editor offers everything, in display order', () => {
     expect(ids(editing)).toEqual([
-      'new', 'open', 'paste', 'sample', 'export', 'pdf', 'copy', 'note-add',
+      'new', 'open', 'paste', 'sample', 'export', 'pdf', 'copy', 'note-add', 'note-line',
       'edit-bullets', 'edit-numbered', 'edit-tasks', 'edit-heading-up', 'edit-heading-down', 'edit-quote',
       'view', 'outline', 'theme', 'lang-pt-BR',
       'assist-off', 'assist-heuristics', 'assist-model', 'home', 'about', 'docs', 'models', 'story', 'privacy',
@@ -75,12 +77,25 @@ describe('command registry', () => {
     expect(ids(editing)).not.toContain('notes-copy')
     const noted = ids({ ...editing, notesCount: 2 })
     expect(noted).toEqual(expect.arrayContaining(['note-add', 'notes-copy', 'notes-show']))
-    expect(noted.indexOf('notes-copy')).toBe(noted.indexOf('note-add') + 1)
+    expect(noted.indexOf('notes-copy')).toBe(noted.indexOf('note-line') + 1)
     expect(ids({ ...editing, readOnly: true, notesCount: 2 })).not.toEqual(expect.arrayContaining(['note-add']))
     expect(ids({ ...editing, readOnly: true, notesCount: 2 })).not.toContain('notes-copy')
     const a = spyActions()
     availableCommands({ ...editing, notesCount: 1 }).find((c) => c.id === 'notes-copy')!.run(editing, a)
     expect(a.copyNotes).toHaveBeenCalled()
+  })
+
+  it('notes on text: on the selection only with one selected, on this line while editing', () => {
+    expect(ids(editing)).not.toContain('note-selection')
+    const selected = ids({ ...editing, hasSelection: true })
+    expect(selected.slice(selected.indexOf('note-add'), selected.indexOf('note-add') + 3)).toEqual(['note-add', 'note-selection', 'note-line'])
+    expect(ids({ ...editing, editing: false })).not.toContain('note-line')
+    const a = spyActions()
+    command('note-selection').run(editing, a)
+    command('note-line').run(editing, a)
+    expect(a.addNoteOnSelection).toHaveBeenCalled()
+    expect(a.addNoteOnLine).toHaveBeenCalled()
+    expect(command('note-selection').keys).toEqual(['mod', 'alt', 'm'])
   })
 
   it('read-only documents can be printed and copied, not exported or edited', () => {
@@ -134,7 +149,7 @@ describe('command registry', () => {
     ])
     expect(ids({ ...editing, editing: false, hasSelection: true }).filter((id) => id.startsWith('edit-'))).toEqual([])
     expect(ids({ ...editing, readOnly: true, hasSelection: true }).filter((id) => id.startsWith('edit-'))).toEqual([])
-    expect(COMMANDS.filter((c) => c.needsSelection).map((c) => c.id)).toEqual(['edit-table', 'edit-code', 'edit-plain'])
+    expect(COMMANDS.filter((c) => c.needsSelection).map((c) => c.id)).toEqual(['note-selection', 'edit-table', 'edit-code', 'edit-plain'])
   })
 
   it('an edit runs through applyEdit, by name', () => {
