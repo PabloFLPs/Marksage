@@ -51,6 +51,10 @@ export interface ReviewNotesState {
   add: (index: number, text: string, target?: NoteTarget) => void
   update: (id: string, text: string) => void
   remove: (id: string) => void
+  /** Mark notes done (their change accepted) or not. */
+  setDone: (ids: string[], done: boolean) => void
+  /** Notes not done yet. */
+  open: number
   clear: () => void
   attach: (id: string, index: number) => void
   /** The section whose note field is open (outline item index), or null. */
@@ -135,6 +139,13 @@ export function useReviewNotes(docId: string | null, items: OutlineItem[], text:
     [change],
   )
   const remove = useCallback((id: string) => change((list) => list.filter((n) => n.id !== id)), [change])
+  const setDone = useCallback(
+    (ids: string[], done: boolean) => {
+      const set = new Set(ids)
+      if (set.size) change((list) => list.map((n) => (set.has(n.id) ? { ...n, done: done || undefined, updatedAt: Date.now() } : n)))
+    },
+    [change],
+  )
   const clear = useCallback(() => change(() => []), [change])
   const attach = useCallback(
     (id: string, index: number) => {
@@ -163,5 +174,5 @@ export function useReviewNotes(docId: string | null, items: OutlineItem[], text:
     }
   }, [])
 
-  return { resolved, count: notes.length, add, update, remove, clear, attach, composing, setComposing, draft, composeOn, options, setOptions, tipSeen, dismissTip, saveFailed }
+  return { resolved, count: notes.length, open: notes.filter((n) => !n.done).length, add, update, remove, setDone, clear, attach, composing, setComposing, draft, composeOn, options, setOptions, tipSeen, dismissTip, saveFailed }
 }

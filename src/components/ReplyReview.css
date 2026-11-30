@@ -1,0 +1,220 @@
+/* The AI's reply review screen (ReplyReview, Implementation Context §55): its own styles, loaded with its chunk —
+   index.css leaves ReplyReview.tsx out of Tailwind's scan (`@source not`), so the first-load CSS stays in budget. */
+@reference '../index.css';
+
+.rr-1 {
+  @apply fixed inset-0 z-50 flex items-stretch justify-center sm:items-center sm:p-6;
+}
+.rr-2 {
+  @apply absolute inset-0 bg-black/40;
+}
+.rr-3 {
+  @apply relative flex h-full w-full flex-col bg-surface shadow-2xl sm:h-[min(88dvh,56rem)] sm:max-w-3xl sm:rounded-xl sm:border sm:border-line dark:bg-dark-surface sm:dark:border-dark-line;
+}
+.rr-4 {
+  @apply flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 dark:border-dark-line;
+}
+.rr-5 {
+  @apply h-4 w-4 shrink-0 text-accent dark:text-dark-accent;
+}
+.rr-6 {
+  @apply text-sm font-semibold text-ink dark:text-dark-ink;
+}
+.rr-7 {
+  @apply text-xs text-ink-muted dark:text-dark-ink-muted;
+}
+.rr-8 {
+  @apply ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:text-accent dark:text-dark-ink-muted dark:hover:text-dark-accent;
+}
+.rr-9 {
+  @apply h-4 w-4;
+}
+.rr-10 {
+  @apply flex w-full items-center gap-1 text-xs;
+}
+.rr-11 {
+  @apply mr-1 text-ink-muted dark:text-dark-ink-muted;
+}
+.rr-12 {
+  @apply flex min-h-0 flex-1 flex-col gap-2 p-4;
+}
+.rr-13 {
+  @apply text-xs text-ink-muted dark:text-dark-ink-muted;
+}
+.rr-14 {
+  @apply min-h-0 w-full flex-1 resize-none rounded-md border border-line bg-surface p-3 font-mono text-base leading-6 text-ink outline-none placeholder:text-ink-muted focus:border-accent sm:text-sm dark:border-dark-line dark:bg-dark-surface dark:text-dark-ink dark:placeholder:text-dark-ink-muted dark:focus:border-dark-accent;
+}
+.rr-15 {
+  @apply flex justify-end;
+}
+.rr-16 {
+  @apply rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-50 dark:bg-dark-accent dark:text-dark-surface;
+}
+.rr-17 {
+  @apply flex-1 p-6 text-sm text-ink-muted dark:text-dark-ink-muted;
+}
+.rr-18 {
+  @apply min-h-0 flex-1 overflow-y-auto px-4 py-3;
+}
+.rr-19 {
+  @apply mb-4;
+}
+.rr-20 {
+  @apply flex flex-col gap-2;
+}
+.rr-21 {
+  @apply mb-4;
+}
+.rr-22 {
+  @apply flex items-center gap-1.5 text-xs font-semibold text-ink dark:text-dark-ink;
+}
+.rr-23 {
+  @apply h-3.5 w-3.5 text-ink-muted dark:text-dark-ink-muted;
+}
+.rr-24 {
+  @apply mb-1.5 text-[11px] text-ink-muted dark:text-dark-ink-muted;
+}
+.rr-25 {
+  @apply flex flex-col gap-1;
+}
+.rr-26 {
+  @apply mb-2;
+}
+.rr-27 {
+  @apply flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300;
+}
+.rr-28 {
+  @apply h-3.5 w-3.5;
+}
+.rr-29 {
+  @apply mb-1.5 text-[11px] text-ink-muted dark:text-dark-ink-muted;
+}
+.rr-30 {
+  @apply flex flex-col gap-2;
+}
+.rr-31 {
+  @apply flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-dark-line;
+}
+.rr-32 {
+  @apply mr-auto hidden text-[11px] text-ink-muted sm:inline dark:text-dark-ink-muted;
+}
+.rr-33 {
+  @apply sr-only;
+}
+.rr-34 {
+  @apply inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm text-ink hover:border-accent hover:text-accent dark:border-dark-line dark:text-dark-ink dark:hover:border-dark-accent dark:hover:text-dark-accent;
+}
+.rr-35 {
+  @apply h-4 w-4;
+}
+.rr-36 {
+  @apply rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-50 dark:bg-dark-accent dark:text-dark-surface;
+}
+.rr-37 {
+  @apply mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400;
+}
+.rr-38 {
+  @apply min-w-0;
+}
+.rr-39 {
+  @apply italic text-ink-muted dark:text-dark-ink-muted;
+}
+.rr-40 {
+  @apply flex items-center gap-2 border-b border-line/70 px-2 py-1 text-[11px] text-ink-muted dark:border-dark-line/70 dark:text-dark-ink-muted;
+}
+.rr-41 {
+  @apply ml-auto flex gap-1;
+}
+.rr-42 {
+  @apply inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-ink hover:text-emerald-700 aria-pressed:bg-emerald-500/15 aria-pressed:text-emerald-800 dark:text-dark-ink dark:hover:text-emerald-400 dark:aria-pressed:text-emerald-300;
+}
+.rr-43 {
+  @apply h-3 w-3;
+}
+.rr-44 {
+  @apply inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-ink hover:text-red-700 aria-pressed:bg-red-500/10 aria-pressed:text-red-800 dark:text-dark-ink dark:hover:text-red-400 dark:aria-pressed:text-red-300;
+}
+.rr-45 {
+  @apply h-3 w-3;
+}
+.rr-46 {
+  @apply overflow-x-auto py-1 font-mono text-[12.5px] leading-5;
+}
+.rr-47 {
+  @apply select-none opacity-60;
+}
+.rr-48 {
+  @apply no-underline;
+}
+.rr-49 {
+  @apply no-underline;
+}
+.rr-50 {
+  @apply select-none opacity-60;
+}
+.rr-51 {
+  @apply no-underline;
+}
+.rr-52 {
+  @apply rounded-sm bg-red-500/25 text-inherit line-through;
+}
+.rr-53 {
+  @apply select-none opacity-60;
+}
+.rr-54 {
+  @apply no-underline;
+}
+.rr-55 {
+  @apply rounded-sm bg-emerald-500/25 text-inherit;
+}
+.rr-56 {
+  @apply bg-accent/10 font-medium text-accent-strong dark:bg-dark-accent/15 dark:text-dark-accent;
+}
+.rr-57 {
+  @apply text-ink-muted hover:text-ink dark:text-dark-ink-muted dark:hover:text-dark-ink;
+}
+.rr-58 {
+  @apply text-ink-muted dark:text-dark-ink-muted;
+}
+.rr-59 {
+  @apply mb-1.5 text-ink dark:text-dark-ink;
+}
+.rr-60 {
+  @apply font-medium;
+}
+.rr-61 {
+  @apply text-amber-800 dark:text-amber-300;
+}
+.rr-62 {
+  @apply border-emerald-500/50 dark:border-emerald-400/40;
+}
+.rr-63 {
+  @apply border-line opacity-60 dark:border-dark-line;
+}
+.rr-64 {
+  @apply border-amber-500/50 dark:border-amber-400/40;
+}
+.rr-65 {
+  @apply border-line dark:border-dark-line;
+}
+.rr-66 {
+  @apply block whitespace-pre-wrap break-words px-2;
+}
+.rr-67 {
+  @apply bg-red-500/10 text-red-900 dark:text-red-200;
+}
+.rr-68 {
+  @apply bg-emerald-500/10 text-emerald-900 dark:text-emerald-200;
+}
+.rr-69 {
+  @apply rounded-md px-2 py-1 transition-colors;
+}
+.rr-70 {
+  @apply flex items-start gap-1.5 text-xs leading-snug;
+}
+.rr-71 {
+  @apply rounded-md border outline-none transition-[border-color,opacity] focus-visible:ring-2 focus-visible:ring-accent/50;
+}
+.rr-72 {
+  @apply font-medium;
+}

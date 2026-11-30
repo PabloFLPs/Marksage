@@ -416,4 +416,5 @@ export const en = {
   'palette.noteLine': 'Add a note on this line',
   'palette.notesCopy': 'Copy review notes for AI',
   'palette.notesShow': 'Show review notes',
+  'palette.notesReply': 'Review the AI’s reply',
 }

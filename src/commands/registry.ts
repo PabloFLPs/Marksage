@@ -62,6 +62,8 @@ export interface CommandActions {
   addNoteOnLine: () => void
   copyNotes: () => void
   showNotes: () => void
+  /** Bring the AI's reply back: paste it, then accept or reject each change. */
+  reviewReply: () => void
 }
 
 export type CommandGroup = 'document' | 'format' | 'view' | 'assist' | 'goto'
@@ -251,6 +253,17 @@ export const COMMANDS: readonly CommandDefinition[] = [
     keywords: fixed('review notes copy ai prompt chatgpt claude notas revisão copiar ia prompt'),
     when: (ctx) => onDocument(ctx) && !ctx.readOnly && ctx.notesCount > 0,
     run: (_ctx, a) => a.copyNotes(),
+    destructive: false,
+    needsSelection: false,
+  },
+  {
+    id: 'notes-reply',
+    group: 'document',
+    icon: fixed(ClipboardPaste),
+    title: fixed({ key: 'palette.notesReply' }),
+    keywords: fixed('review ai reply response answer paste diff compare accept reject chatgpt claude revisar resposta ia colar comparar aceitar rejeitar'),
+    when: (ctx) => onDocument(ctx) && !ctx.readOnly && ctx.notesCount > 0,
+    run: (_ctx, a) => a.reviewReply(),
     destructive: false,
     needsSelection: false,
   },

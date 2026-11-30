@@ -62,6 +62,7 @@ src/
                           plays (the current label is accent-strong: accent is under 4.5 : 1 on its fill); Replay restarts the current one. `inert` + one sr-only line; plays only on screen;
                           Pause (WCAG 2.2.2); reduced motion = the last frame + Play
     SelectionNote.tsx     review notes: "+ Note" under text selected in the preview (its range → a note on that text)
+    ReplyReview.tsx       review notes: the AI's reply, change by change (lazy chunk, jsdiff, its own CSS file)
     PageLoad.tsx          <PageLoading> + <PageLoadBoundary> (Try again / Back) for lazily loaded pages
     motion.tsx            <Presence> (exit animations) and <CollapseX> (toolbar width collapse)
     AboutPage.tsx         feature docs + Appearance (app icon, key style) — keep in sync with features
@@ -233,6 +234,17 @@ implied endorsement, the affiliation note stays (SMART-ASSIST §1.1).
   underlined with the CSS Custom Highlight API (`note-text`, `note-active`; nothing where unsupported). Their strings
   live in `lib/locales/notes.*.ts` (`useNotesText`, the document view's chunk), not en.ts — the first load had no room;
   the palette's titles stay in en.ts.
+  The AI's reply (§55; `lib/aiReply.ts`, `components/ReplyReview.tsx` — its own chunk with jsdiff, and its own CSS:
+  `ReplyReview.css` with `@apply`, index.css leaves the file out of Tailwind's scan so the first-load CSS stays under
+  16 KB). NotesBar's "Review reply" / palette `notes-reply`: the clipboard's text (not our own prompt, not the
+  document) or a paste field → `unwrapReply` (one ```markdown fence, else chatter around it dropped) → full document
+  or changed sections (`detectMode`, switchable; `spliceSections` by heading level + text, a noted one first, unknown
+  → new section after the previous) → `buildHunks` (line runs, `diffArrays`) → `matchHunks` (a note on text: hunks on
+  its lines, else its section; a section note: its section; insertions belong past a section's trailing blanks) →
+  groups by note, "Not addressed", "Changes nobody asked for". All start undecided; J / K / A / R; Apply = one
+  minimal replacement through App's `runEdit` (the palette edit path: one ⌘Z, "Done · Undo"), refused when the text
+  changed meanwhile; notes whose hunks were all accepted get `done` (kept; left out of Copy for AI, the gutter and the
+  underline). The reply is never stored.
   `explanation`, `glossary`, `roadmap` are heading-only (`HEADING_ONLY_TYPES`; `SECTION_TYPES` vs `MODEL_SECTION_TYPES`,
   see training/README.md). A new type needs: phrases in `sections.ts`, an icon (`sectionIcons.ts`), EN + PT labels,
   fixtures, the About count, and docs §3/§4.4 + MODELS §7/§8; a model type also a rebuild + retrain + new file version. The docs pages

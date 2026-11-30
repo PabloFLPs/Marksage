@@ -154,7 +154,7 @@ export function OutlinePanel({ items, status, activeLine, onSelect, onHover, onC
                       onHover={(on) => onHover(on ? item.line : null)}
                       onAddNote={notes ? () => notes.setComposing(i) : undefined}
                     >
-                      {notes && own && <SectionNotes notes={own} places={notes.resolved.places} onUpdate={notes.update} onRemove={notes.remove} onLocate={notes.onLocate} />}
+                      {notes && own && <SectionNotes notes={own} places={notes.resolved.places} onUpdate={notes.update} onRemove={notes.remove} onLocate={notes.onLocate} onReopen={(id) => notes.setDone([id], false)} />}
                       {notes && notes.composing === i && (
                         <div className="pb-1.5 pt-1.5" style={{ paddingInline: NOTES_INSET }}>
                           <NoteField

@@ -296,6 +296,33 @@ export default function App() {
     setPaletteSelection(!!el && el.selectionStart !== el.selectionEnd)
     setPaletteOpen((o) => !o)
   }, [])
+  // One replacement in the editor as one native undo step, then "Done · Undo" — or how to undo when the browser
+  // couldn't make it an undo step. The palette's edits and the AI's reply (review notes) both land this way.
+  const runEdit = useCallback(
+    (el: HTMLTextAreaElement, edit: { from: number; to: number; insert: string }, doneText?: string) => {
+      const before = el.value
+      const done = doneText ?? t('edit.done')
+      const native = insertInEditor(el, edit, updateContent)
+      const after = before.slice(0, edit.from) + edit.insert + before.slice(edit.to)
+      const hint = t('edit.undoHint', { keys: shortcut(['mod', 'z'], keyStyle) })
+      const undoHint = () => showNotice(hint)
+      // No native undo step (the browser refused insertText): undo would take back the user's last typing instead.
+      if (!native) return showNotice(`${done} · ${hint}`)
+      showNotice(done, {
+        label: t('edit.undo'),
+        run: () => {
+          const ta = editorRef.current
+          // Typed since: ⌘Z knows the order, a button doesn't.
+          if (!ta || ta.value !== after) return undoHint()
+          ta.focus({ preventScroll: true })
+          const undone = window.document.execCommand('undo') && ta.value === before
+          if (undone) setNotice(null)
+          else undoHint()
+        },
+      })
+    },
+    [updateContent, showNotice, t, keyStyle],
+  )
   // The edits load with the editor's chunk (they're only offered while editing), not with the first page.
   const applyEdit = useCallback(
     (name: EditName) => {
@@ -303,32 +330,24 @@ export default function App() {
         .then(({ EDITS }) => {
           const el = editorRef.current
           if (!el) return
-          const before = el.value
-          const edit = EDITS[name]({ text: before, start: el.selectionStart, end: el.selectionEnd })
+          const edit = EDITS[name]({ text: el.value, start: el.selectionStart, end: el.selectionEnd })
           if (!edit) return showNotice(t('edit.nothing'))
-          const native = insertInEditor(el, edit, updateContent)
-          const after = before.slice(0, edit.from) + edit.insert + before.slice(edit.to)
-          const hint = t('edit.undoHint', { keys: shortcut(['mod', 'z'], keyStyle) })
-          const undoHint = () => showNotice(hint)
-          // No native undo step (the browser refused insertText): undo would take back the user's last typing instead.
-          if (!native) return showNotice(`${t('edit.done')} · ${hint}`)
-          showNotice(t('edit.done'), {
-            label: t('edit.undo'),
-            run: () => {
-              const ta = editorRef.current
-              // Typed since: ⌘Z knows the order, a button doesn't.
-              if (!ta || ta.value !== after) return undoHint()
-              ta.focus({ preventScroll: true })
-              const undone = window.document.execCommand('undo') && ta.value === before
-              if (undone) setNotice(null)
-              else undoHint()
-            },
-          })
+          runEdit(el, edit)
         })
         .catch(() => showNotice(t('edit.failed')))
     },
-    [updateContent, showNotice, t, keyStyle],
+    [runEdit, showNotice, t],
   )
+  // Review notes: the AI's reply, applied as one edit (DocumentView opens the editor first).
+  const replaceText = useCallback(
+    (edit: { from: number; to: number; insert: string }, doneText: string) => {
+      const el = editorRef.current
+      if (!el) return showNotice(t('edit.failed'))
+      runEdit(el, edit, doneText)
+    },
+    [runEdit, showNotice, t],
+  )
+  const editFailed = useCallback((text?: string) => showNotice(text ?? t('edit.failed')), [showNotice, t])
   const pasteFromPalette = useCallback(() => void handlePasteFromClipboard(), [handlePasteFromClipboard])
   const requestAssistNotice = useCallback(() => setAssistNoticeRequest((n) => n + 1), [])
   const { isDragging } = useGlobalInput({
@@ -377,6 +396,7 @@ export default function App() {
   const addNoteOnLine = useCallback(() => notesApi.current?.addOnLine(), [])
   const copyNotes = useCallback(() => notesApi.current?.copy(), [])
   const showNotes = useCallback(() => notesApi.current?.show(), [])
+  const reviewReply = useCallback(() => notesApi.current?.reviewReply(), [])
   const docBarObserver = useRef<IntersectionObserver | null>(null)
   const watchDocBar = useCallback((el: HTMLDivElement | null) => {
     docBarObserver.current?.disconnect()
@@ -424,6 +444,7 @@ export default function App() {
     addNoteOnLine,
     copyNotes,
     showNotes,
+    reviewReply,
     onOpenHistory: handleOpenHistory,
   })
 
@@ -588,6 +609,8 @@ export default function App() {
               notesApi={notesApi}
               onNotesCount={setNotesCount}
               onNotesError={onNotesError}
+              onReplaceText={replaceText}
+              onEditFailed={editFailed}
             />
           </Suspense>
         </PageLoadBoundary>

@@ -161,7 +161,9 @@ Review notes (shipped 2026-11-28, IMPLEMENTATION-CONTEXT §47) — next steps:
 
 - ~~**Notes on a selection or a line**, not only on a section~~ — done 2026-11-30 (IMPLEMENTATION-CONTEXT §54).
 - ~~**"+ Note" on the preview's headings**, next to the Outline's~~ — done 2026-11-30 (IMPLEMENTATION-CONTEXT §53).
-- **Bring the AI's reply back:** paste the revised document and see, note by note, what changed (accept / reject).
+- ~~**Bring the AI's reply back:** paste the revised document and see, note by note, what changed (accept / reject)~~ —
+  done 2026-11-30 (IMPLEMENTATION-CONTEXT §55). Next, if wanted: word-level hunks inside a long paragraph; a reply
+  that renames headings (it shows as a removed and a new section today).
 
 Section types for notes and study guides — planned (Pablo, 2026-11-30: new types, by retraining the section model):
 

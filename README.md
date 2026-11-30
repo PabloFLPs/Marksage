@@ -59,14 +59,13 @@ on the models that didn't ship are mine.
   Assist would offer in the document (click → it opens in the editor)
 - **Review notes** — reviewing a document an AI wrote? Leave notes on its sections, lines or any selected text
   (the Outline's **+**, a heading's **Note**, the editor's gutter, `⌘/Ctrl ⌥ M`), then **Copy for AI**: one precise
-  request (each section's path and lines, each note's line and quote) to paste back into the AI chat. Kept in the
-  browser, never in the file
+  request for the AI chat. Paste its reply back to accept or reject each change, grouped by the note it answers;
+  applied as one undo step. Kept in the browser, never in the file
 - **Code blocks** with syntax colors (~30 languages, loaded only when needed) and a copy button
 - **Mermaid diagrams** — a ` ```mermaid ` block is drawn as its diagram (Mermaid loads the first time a document has
   one, ~650 KB), with a Diagram / Code switch; a diagram with a mistake shows its code and Mermaid's reason
 - **Recent documents** — up to 15, kept in this browser, searchable (`⌘/Ctrl ⇧ H`); in the menu, `1`–`9` open one
-- **Close document** — the ✕ next to its name (phone: the ••• menu) goes back to the start screen; the document
-  stays in Recent
+- **Close document** — the ✕ next to its name (phone: the ••• menu); the document stays in Recent
 - **Privacy & storage** — no cookies, accounts or tracking; everything stored is listed on the About page
   (linked from the start screen, `#privacy`), who runs the site, and removable with one click
 - **Rename** by clicking the name in the header; **Export** asks for the file name first (the document's name, or
@@ -75,7 +74,7 @@ on the models that didn't ship are mine.
 - **Document bar** above every rendered document — its type (README, technical docs…, from the Document tab) or
   its name, **Copy Markdown**, and one icon per Outline tab (Outline, Document, Suggestions): a click opens the panel
   there, a second one closes it; while the bar is on screen, the header's Outline button steps aside
-- **Line numbers** in the editor (they follow wrapped lines; the caret's line is brighter)
+- **Line numbers** in the editor (they follow wrapped lines)
 - **Autosave** (also on reload, tab close or app switch), export `.md` (with the opened file's CRLF and
   BOM), copy Markdown; the footer shows lines, words, characters and file size
 - **English and Português (BR)** — auto-detected, switchable on the About page, remembered

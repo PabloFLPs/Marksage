@@ -2225,3 +2225,54 @@ you select, not only on a whole section.
 - **Limits.** Footnotes, reference definitions and raw HTML aren't read exactly like the page; a preview selection
   there keeps the page's quote and may show "Text changed" at once. The gutter's "+" needs a mouse (phones: the
   palette). The text a note is being written on isn't marked while the field is open.
+
+## 55. Bringing the AI's reply back (2026-11-30)
+
+Review notes v1.1, part 3 of 3 (spec approved 2026-11-30, defaults accepted): the AI's reply comes back into
+Marksage and is reviewed change by change, against the notes that asked for it.
+
+- **Getting the reply.** NotesBar's "Review reply" (an icon next to Copy options) or the palette's "Review the AI's
+  reply" (once there are notes). The clipboard is read on that click; its text is used unless it's empty, still our
+  own Copy for AI prompt, or the document itself — then a paste field opens (⌘/Ctrl + Enter or Compare). The reply
+  lives in the review screen's state only: never stored.
+- **Cleaning it** (`lib/aiReply.ts`, `unwrapReply`): CRLF → LF; exactly one ```markdown / ```md fence → its content
+  (a longer outer fence keeps inner ones), whatever is said around it dropped; else an opening paragraph before the
+  first heading that reads as chatter ("Here's…", "Sure", "Segue…", or ending with a colon; 3 lines at most) and a
+  closing one ("Let me know…", "Se quiser…", optionally after a rule). Ordinary text stays. The document's own final
+  line breaks are kept (`sameEnding`): replies rarely end like the file, and that showed as a change.
+- **Whole document or changed sections** (`detectMode`): whole when the reply has 60 % of the document's headings or
+  70 % of its lines; the screen has a switch. Changed sections (`spliceSections`): the reply in chunks (a heading and
+  everything under it); each replaces the document's section with the same heading level and text — of several, one
+  with a note first (two "Exam facts"), else the first not yet replaced; one the document doesn't have goes in after
+  the previous chunk's section, or at the end. Text before the reply's first heading is ignored.
+- **Changes** (`buildHunks`, jsdiff's `diffArrays` on lines): a run of changed lines is one hunk; an insertion whose
+  first line is a heading the document doesn't have is a "New section". Shown as removed / added lines; a block of
+  up to 6 lines changed in place shows the words that changed (`diffWordsWithSpace`).
+- **Which note it answers** (`matchHunks`): a note on text, the hunks touching its lines — else, like a note on a
+  section, the hunks in its section (subsections included). An insertion belongs where the text before it is,
+  past the blank lines that end a section (a paragraph added at a section's end lands after them in the diff).
+  Screen order: each note with its hunks (a hunk answering two notes shows under both, one decision), "Not
+  addressed" (notes the reply changed nothing for, orphans included), "Changes nobody asked for" (amber). Every hunk
+  starts undecided — the amber ones stand out, none is pre-accepted.
+- **Deciding.** Accept / Reject on each (pressed states); J / K move between hunks, A / R decide the focused one and
+  move on; "Accept all on notes"; Esc closes (captured, so the phone's Outline sheet stays open). Apply is disabled
+  until something is accepted.
+- **Applying.** The accepted hunks over the document → the smallest replacement → App's `runEdit`, the palette's
+  edit path (one `insertText`: one ⌘Z, "Applied 2 changes from the AI · Undo"). The editor opens first if needed;
+  if the text changed since the screen opened, nothing is applied and it says so. Notes whose every hunk was
+  accepted get `done`: kept, shown in grey with "Done" (click: not done), left out of Copy for AI, the gutter's dots
+  and the preview's underline. Copy for AI is disabled when every note is done.
+- **Bundle.** The screen is its own chunk with jsdiff (`React.lazy`, prefetched on the click): 7.9 KB gzip JS.
+  Its Tailwind classes would have pushed the first-load CSS to 16.0 KB (budget 16): `ReplyReview.css` holds them as
+  `@apply` rules (`@reference '../index.css'`, so the theme tokens and the `dark` variant work) and loads with the
+  chunk (3.3 KB gzip), and index.css has `@source not './components/ReplyReview.tsx'`. First load: JS 108.4 KB,
+  CSS 15.4 KB.
+- **Tests.** Unit (`aiReply.test.ts`): unwrapping (one fence with chatter, nested fences, chatter without a fence,
+  ordinary text kept, two fences left alone, the ending), the mode, splicing (subsections, duplicate headings and
+  the noted one, a new section's place), hunks and new sections, applying a subset, matching (text, section,
+  insertion after a section's blank line, unasked). E2E: a full reply with chatter → three groups, keyboard A / R,
+  Accept all on notes, Apply → the text, the notice, two notes Done, Copy for AI without them, one ⌘Z back to the
+  original; our own prompt on the clipboard → the field, a changed-sections reply spliced, Esc closes without
+  changes. a11y: the screen with a change on a note and one nobody asked for, light and dark.
+- **Limits.** A heading the AI renamed shows as a section removed and a new one. A long paragraph rewritten in place
+  is one hunk (accept or reject it whole). Setext headings aren't read as sections when splicing.

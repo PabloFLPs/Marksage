@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import type { MutableRefObject, RefObject } from 'react'
 import { Eye, Gauge, ImageOff, Lock, X } from 'lucide-react'
 import { MarkdownPreview } from './MarkdownPreview'
@@ -33,6 +33,11 @@ import { useReviewNotes, type NoteDraft } from '../hooks/useReviewNotes'
 import { useNotesText } from '../hooks/useNotesText'
 import type { NotesPanelProps } from './ReviewNotes'
 import { SelectionNote } from './SelectionNote'
+import { notesCountKey } from '../lib/notesText'
+
+// The AI's reply, reviewed change by change: its own chunk (with jsdiff), loaded when asked for.
+const loadReplyReview = () => import('./ReplyReview')
+const ReplyReview = lazy(loadReplyReview)
 
 const PANEL_TABS: PanelTab[] = ['outline', 'document', 'suggestions']
 /**
@@ -85,6 +90,10 @@ export interface DocumentViewProps {
   onNotesCount: (n: number) => void
   /** Something went wrong: App shows it (as for Copy Markdown). */
   onNotesError: () => void
+  /** Replace part of the editor's text as one undo step, then say so (App's palette edit path). */
+  onReplaceText: (edit: { from: number; to: number; insert: string }, doneText: string) => void
+  /** An edit couldn't be made: App says so (this text, or its generic one). */
+  onEditFailed: (text?: string) => void
 }
 
 /** What the palette's review-note commands do. */
@@ -97,6 +106,8 @@ export interface NotesApi {
   addOnLine: () => void
   copy: () => void
   show: () => void
+  /** Bring the AI's reply back: the review screen, with the clipboard's text (or a field to paste into). */
+  reviewReply: () => void
 }
 
 /**
@@ -296,7 +307,7 @@ export function DocumentView(p: DocumentViewProps) {
   const showOutlineTab = useCallback(() => {
     if (openPanelTab !== 'outline') toggleTab('outline')
   }, [openPanelTab, toggleTab])
-  const { setComposing, composeOn } = notes
+  const { setComposing, composeOn, setDone } = notes
   // Notes on text (a selection or a line): on the innermost section at that line — the first one for an intro above
   // every heading. No headings, no notes (as for sections).
   const sectionAt = useCallback(
@@ -370,6 +381,7 @@ export function DocumentView(p: DocumentViewProps) {
             else p.notesApi.current?.addHere()
           },
           copy: () => void copyNotes(),
+          reviewReply: () => void openReview(),
           show: () => {
             showOutlineTab()
             setNotesFilter(true)
@@ -404,14 +416,18 @@ export function DocumentView(p: DocumentViewProps) {
   // Notes on text: dots in the editor's gutter, the text underlined in the preview, and a jump to it from the Outline.
   const notedLines = useMemo(() => {
     const lines = new Set<number>()
-    for (const place of notes.resolved.places.values()) if (place) lines.add(place.line)
+    for (const list of notes.resolved.byItem.values())
+      for (const n of list) {
+        const place = !n.done && notes.resolved.places.get(n.id)
+        if (place) lines.add(place.line)
+      }
     return lines
   }, [notes.resolved])
   const lineNoteLabel = useCallback((line: number) => tn('notes.addOnLine', { line }), [tn])
   const previewRoot = useCallback(() => (editing ? (isDesktop ? previewPaneRef.current : null) : previewScrollRef.current), [editing, isDesktop])
   const targetQuotes = useMemo(() => {
     const quotes = new Map<string, string>()
-    for (const list of notes.resolved.byItem.values()) for (const n of list) if (n.target) quotes.set(n.id, n.target.quote)
+    for (const list of notes.resolved.byItem.values()) for (const n of list) if (n.target && !n.done) quotes.set(n.id, n.target.quote)
     return quotes
   }, [notes.resolved])
   useEffect(() => {
@@ -486,9 +502,55 @@ export function DocumentView(p: DocumentViewProps) {
     },
     [previewRoot, outline.text, composeDraft],
   )
+  // Bringing the AI's reply back: the clipboard's text when it holds one (not our own prompt, not the document),
+  // else a field to paste into. The reply stays in the review screen's state — never stored.
+  const [review, setReview] = useState<{ original: string; reply: string | null } | null>(null)
+  const { onReplaceText, onEditFailed } = p
+  const openReview = useCallback(async () => {
+    const original = outline.text
+    const read = async () => {
+      try {
+        const text = (await navigator.clipboard?.readText?.()) ?? ''
+        const ours = text.startsWith(tn('notes.prompt.intro')) || text.replace(/\r\n?/g, '\n').trim() === original.trim()
+        return text.trim() && !ours ? text : null
+      } catch {
+        return null
+      }
+    }
+    try {
+      const [, reply] = await Promise.all([loadReplyReview(), read()])
+      setReview({ original, reply })
+    } catch {
+      onEditFailed()
+    }
+  }, [outline.text, tn, onEditFailed])
+  const applyReply = useCallback(
+    (next: string, doneIds: string[], count: number) => {
+      const original = review?.original ?? ''
+      setReview(null)
+      const edit = minimalEditOf(original, next)
+      if (!edit) return
+      // The edit goes through the editor (one ⌘Z): open it, wait for it, check nothing changed meanwhile.
+      if (!editing) changeViewMode('edit')
+      let tries = 0
+      const go = () => {
+        const ta = textareaRef.current
+        if (!ta) {
+          if (++tries < 60) requestAnimationFrame(go)
+          else onEditFailed()
+          return
+        }
+        if (ta.value !== original) return onEditFailed(tn('reply.changedMeanwhile'))
+        onReplaceText(edit, tn(notesCountKey('reply.applied', count), { n: count }))
+        setDone(doneIds, true)
+      }
+      requestAnimationFrame(go)
+    },
+    [review, editing, changeViewMode, textareaRef, onEditFailed, onReplaceText, tn, setDone],
+  )
   const notesPanel: NotesPanelProps | undefined = readOnly
     ? undefined
-    : { ...notes, onCopy: () => void copyNotes(), copied: notesCopied, filter: notesFilter, setFilter: setNotesFilter, onLocate: locateNote }
+    : { ...notes, onCopy: () => void copyNotes(), copied: notesCopied, filter: notesFilter, setFilter: setNotesFilter, onLocate: locateNote, onReviewReply: () => void openReview() }
   const selectionNote = (rootRef: RefObject<HTMLElement | null>) =>
     readOnly || !outline.items.length ? null : (
       <SelectionNote rootRef={rootRef} enabled={visible} label={tn('notes.selectionAdd')} short={tn('notes.selectionAddShort')} onNote={noteOnPreviewRange} />
@@ -587,6 +649,23 @@ export function DocumentView(p: DocumentViewProps) {
         </div>
       </div>
       {outlineShown && !isDesktop && panel('sheet')}
+      <Presence show={!!review} enter="" exit="anim-fade-out" duration={180} className="fixed inset-0 z-50">
+        {review && (
+          <Suspense fallback={null}>
+            <ReplyReview original={review.original} items={outline.items} resolved={notes.resolved} initialReply={review.reply} onApply={applyReply} onClose={() => setReview(null)} />
+          </Suspense>
+        )}
+      </Presence>
     </>
   )
+}
+
+/** The smallest replacement turning `before` into `after` (lib/aiReply's, here so the reply's chunk loads only on use). */
+function minimalEditOf(before: string, after: string): { from: number; to: number; insert: string } | null {
+  if (before === after) return null
+  let a = 0
+  while (a < before.length && a < after.length && before[a] === after[a]) a++
+  let b = 0
+  while (b < before.length - a && b < after.length - a && before[before.length - 1 - b] === after[after.length - 1 - b]) b++
+  return { from: a, to: before.length - b, insert: after.slice(a, after.length - b) }
 }

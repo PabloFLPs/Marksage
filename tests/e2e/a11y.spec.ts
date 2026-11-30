@@ -57,6 +57,31 @@ for (const theme of ['light', 'dark'] as const) {
       await scan(page, 'review notes on text')
     })
 
+    test('the AI’s reply, change by change', async ({ page }) => {
+      await openSample(page)
+      await page.getByRole('group', { name: 'Outline and document insights' }).getByRole('button', { name: 'Outline', exact: true }).click()
+      const doc = await page.locator('textarea').inputValue()
+      await page.locator('textarea').evaluate((ta: HTMLTextAreaElement) => {
+        const at = ta.value.indexOf('\n\n') + 2
+        ta.focus()
+        ta.setSelectionRange(at, at + 12)
+      })
+      await page.keyboard.press('ControlOrMeta+Alt+m')
+      await page.keyboard.type('Shorter.')
+      await page.keyboard.press('ControlOrMeta+Enter')
+      // A reply that changes the noted line and one other: a change on a note, and one nobody asked for.
+      const lines = doc.split('\n')
+      const first = lines.findIndex((l, i) => i > 0 && l.trim() && !l.startsWith('#'))
+      lines[first] = 'Shorter.'
+      lines[lines.length - 2] += ' And more.'
+      await page.evaluate((r) => (navigator.clipboard.readText = () => Promise.resolve(r)), lines.join('\n'))
+      await page.getByRole('button', { name: 'Review reply' }).click()
+      const dialog = page.getByRole('dialog', { name: 'The AI’s reply' })
+      await dialog.getByRole('button', { name: 'Accept' }).first().click()
+      await expect(dialog.getByRole('heading', { name: 'Changes nobody asked for' })).toBeVisible()
+      await scan(page, 'the AI’s reply')
+    })
+
     // #privacy: About scrolled to Privacy & storage. The #about scan missed its in-text links (launch QA D20).
     for (const hash of ['#about', '#privacy', '#smart-assist', '#models', '#story']) {
       test(`page ${hash}`, async ({ page }) => {

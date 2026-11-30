@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ClipboardCopy, Filter, Lightbulb, MessageSquarePlus, Settings2, StickyNote, X } from 'lucide-react'
+import { Check, CheckCircle2, ClipboardCopy, ClipboardPaste, Filter, Lightbulb, MessageSquarePlus, Settings2, StickyNote, X } from 'lucide-react'
 import type { OutlineItem } from '../assist/outline'
 import { plainHeading } from '../assist/sections'
 import { useNotesText } from '../hooks/useNotesText'
@@ -20,6 +20,8 @@ export interface NotesPanelProps extends ReviewNotesState {
   setFilter: (on: boolean) => void
   /** A note on text: select it in the editor / show it in the preview. */
   onLocate: (id: string) => void
+  /** Bring the AI's reply back (the review screen). */
+  onReviewReply: () => void
 }
 
 const ICON_BUTTON =
@@ -53,10 +55,15 @@ export function NotesBar({ notes, sections }: { notes: NotesPanelProps; sections
         <button type="button" aria-pressed={optionsOpen} aria-expanded={optionsOpen} onClick={() => setOptionsOpen((o) => !o)} aria-label={t('notes.options')} title={t('notes.options')} className={ICON_BUTTON}>
           <Settings2 className="h-3.5 w-3.5" />
         </button>
+        <button type="button" onClick={notes.onReviewReply} aria-label={t('reply.open')} title={t('reply.openTitle')} className={ICON_BUTTON}>
+          <ClipboardPaste className="h-3.5 w-3.5" />
+        </button>
         <button
           type="button"
           onClick={notes.onCopy}
-          className="press inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-accent px-2 text-xs font-medium text-white transition-colors hover:bg-accent-strong dark:bg-dark-accent dark:text-dark-surface"
+          disabled={notes.open === 0}
+          title={notes.open === 0 ? t('notes.allDone') : undefined}
+          className="press inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-accent px-2 text-xs font-medium text-white transition-colors hover:bg-accent-strong disabled:opacity-50 dark:bg-dark-accent dark:text-dark-surface"
         >
           {notes.copied ? <Check aria-hidden className="anim-pop h-3.5 w-3.5" /> : <ClipboardCopy aria-hidden className="h-3.5 w-3.5" />}
           {notes.copied ? t('notes.copiedShort') : t('notes.copy')}
@@ -136,12 +143,15 @@ export function SectionNotes({
   onUpdate,
   onRemove,
   onLocate,
+  onReopen,
 }: {
   notes: ReviewNote[]
   places: Map<string, NotePlace | null>
   onUpdate: (id: string, text: string) => void
   onRemove: (id: string) => void
   onLocate: (id: string) => void
+  /** Mark a done note as not done. */
+  onReopen: (id: string) => void
 }) {
   const [editing, setEditing] = useState<string | null>(null)
   return (
@@ -161,8 +171,8 @@ export function SectionNotes({
             onCancel={() => setEditing(null)}
           />
         ) : (
-          <NoteCard key={n.id} note={n} onEdit={() => setEditing(n.id)} onRemove={() => onRemove(n.id)}>
-            {n.target && <NoteQuote quote={n.target.quote} place={places.get(n.id)} onLocate={() => onLocate(n.id)} />}
+          <NoteCard key={n.id} note={n} onEdit={() => setEditing(n.id)} onRemove={() => onRemove(n.id)} onReopen={() => onReopen(n.id)}>
+            {n.target && <NoteQuote quote={n.target.quote} place={n.done ? undefined : places.get(n.id)} done={n.done} onLocate={() => onLocate(n.id)} />}
           </NoteCard>
         ),
       )}
@@ -170,11 +180,41 @@ export function SectionNotes({
   )
 }
 
-function NoteCard({ note, onEdit, onRemove, children, footer }: { note: ReviewNote; onEdit?: () => void; onRemove: () => void; children?: React.ReactNode; footer?: React.ReactNode }) {
+function NoteCard({
+  note,
+  onEdit,
+  onRemove,
+  onReopen,
+  children,
+  footer,
+}: {
+  note: ReviewNote
+  onEdit?: () => void
+  onRemove: () => void
+  onReopen?: () => void
+  children?: React.ReactNode
+  footer?: React.ReactNode
+}) {
   const t = useNotesText()
   return (
-    <div className="anim-rise group/note flex items-start gap-1 rounded-md border border-amber-500/25 bg-amber-500/[0.07] py-1 pl-2 pr-1 text-xs leading-snug text-ink dark:border-amber-400/25 dark:bg-amber-400/[0.08] dark:text-dark-ink">
-      <span className="min-w-0 flex-1">
+    <div
+      className={`anim-rise group/note flex items-start gap-1 rounded-md border py-1 pl-2 pr-1 text-xs leading-snug text-ink dark:text-dark-ink ${
+        note.done ? 'border-line bg-surface-soft dark:border-dark-line dark:bg-dark-surface-soft' : 'border-amber-500/25 bg-amber-500/[0.07] dark:border-amber-400/25 dark:bg-amber-400/[0.08]'
+      }`}
+    >
+      <span className={`min-w-0 flex-1 ${note.done ? 'text-ink-muted dark:text-dark-ink-muted' : ''}`}>
+        {note.done && onReopen && (
+          <button
+            type="button"
+            aria-pressed
+            onClick={onReopen}
+            title={t('notes.doneTitle')}
+            className="mb-0.5 inline-flex items-center gap-1 rounded text-[11px] font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+          >
+            <CheckCircle2 aria-hidden className="h-3 w-3" />
+            {t('notes.done')}
+          </button>
+        )}
         {children}
         {onEdit ? (
           <button type="button" onClick={onEdit} title={t('notes.edit')} className="line-clamp-4 w-full whitespace-pre-wrap break-words text-left">
@@ -306,7 +346,7 @@ export function OrphanNotes({ notes, items, onAttach, onRemove }: { notes: Revie
  * What a note on text is on: "Line 146" and the quote (two lines at most). With `onLocate`, a button that selects it
  * in the editor / shows it in the preview. Text no longer in the document: "Text changed" instead of the line.
  */
-export function NoteQuote({ quote, place, onLocate }: { quote: string; place: NotePlace | null | undefined; onLocate?: () => void }) {
+export function NoteQuote({ quote, place, onLocate, done }: { quote: string; place: NotePlace | null | undefined; onLocate?: () => void; done?: boolean }) {
   const t = useNotesText()
   const where = place
     ? place.endLine > place.line
@@ -315,7 +355,7 @@ export function NoteQuote({ quote, place, onLocate }: { quote: string; place: No
     : null
   const body = (
     <>
-      {where ? (
+      {done ? null : where ? (
         <span className="font-medium not-italic text-amber-800 dark:text-amber-300">{where}</span>
       ) : (
         <span title={t('notes.changedHint')} className="font-medium not-italic text-amber-800 dark:text-amber-300">

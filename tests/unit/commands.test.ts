@@ -45,6 +45,7 @@ function spyActions(): CommandActions {
     addNoteOnLine: vi.fn(),
     copyNotes: vi.fn(),
     showNotes: vi.fn(),
+    reviewReply: vi.fn(),
   }
 }
 const command = (id: string) => {
@@ -76,7 +77,8 @@ describe('command registry', () => {
   it('review notes: Copy for AI and Show only once there are notes; none on read-only documents', () => {
     expect(ids(editing)).not.toContain('notes-copy')
     const noted = ids({ ...editing, notesCount: 2 })
-    expect(noted).toEqual(expect.arrayContaining(['note-add', 'notes-copy', 'notes-show']))
+    expect(noted).toEqual(expect.arrayContaining(['note-add', 'notes-copy', 'notes-reply', 'notes-show']))
+    expect(noted.indexOf('notes-reply')).toBe(noted.indexOf('notes-copy') + 1)
     expect(noted.indexOf('notes-copy')).toBe(noted.indexOf('note-line') + 1)
     expect(ids({ ...editing, readOnly: true, notesCount: 2 })).not.toEqual(expect.arrayContaining(['note-add']))
     expect(ids({ ...editing, readOnly: true, notesCount: 2 })).not.toContain('notes-copy')

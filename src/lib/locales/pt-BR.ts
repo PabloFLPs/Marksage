@@ -417,4 +417,5 @@ export const pt: Partial<Record<keyof typeof en, string>> = {
   'palette.noteLine': 'Adicionar nota nesta linha',
   'palette.notesCopy': 'Copiar notas de revisão para a IA',
   'palette.notesShow': 'Mostrar notas de revisão',
+  'palette.notesReply': 'Revisar a resposta da IA',
 }

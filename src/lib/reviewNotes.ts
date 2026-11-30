@@ -32,6 +32,8 @@ export interface ReviewNote {
   text: string
   /** On a selection or a line, not the whole section (v1.1). */
   target?: NoteTarget
+  /** The AI's change for it was accepted (v1.1: bringing the reply back). Kept, left out of Copy for AI. */
+  done?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -241,11 +243,13 @@ export function notesPrompt(args: {
     `## ${t('notes.prompt.notes')}`,
     '',
   ]
-  const sections = [...notes.byItem.keys()].sort((a, b) => a - b)
+  // Done notes (their change accepted) aren't asked for again.
+  const open = (list: ReviewNote[] = []) => list.filter((n) => !n.done)
+  const sections = [...notes.byItem.keys()].filter((i) => open(notes.byItem.get(i)).length).sort((a, b) => a - b)
   sections.forEach((index, k) => {
     const { from, to } = sectionRange(items, index, lines)
     out.push(`${k + 1}. § ${anchors[index].path.join(' › ')} (${t('notes.prompt.lines', { from: String(from + 1), to: String(to + 1) })})`)
-    for (const n of notes.byItem.get(index) ?? []) out.push(...bullet(n.text, '   ', where(n, notes.places, t)))
+    for (const n of open(notes.byItem.get(index))) out.push(...bullet(n.text, '   ', where(n, notes.places, t)))
     if (options.includeText) {
       const body = lines.slice(from, to + 1).join('\n')
       const fence = fenceFor(body)
@@ -253,9 +257,9 @@ export function notesPrompt(args: {
     }
     out.push('')
   })
-  if (notes.orphans.length) {
+  if (open(notes.orphans).length) {
     out.push(`## ${t('notes.prompt.orphans')}`, '')
-    for (const n of notes.orphans) out.push(`- § ${n.anchor.path.join(' › ')}`, ...bullet(n.text, '  ', where(n, notes.places, t)))
+    for (const n of open(notes.orphans)) out.push(`- § ${n.anchor.path.join(' › ')}`, ...bullet(n.text, '  ', where(n, notes.places, t)))
     out.push('')
   }
   return out.join('\n').trimEnd() + '\n'

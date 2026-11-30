@@ -263,3 +263,96 @@ test('a note on text selected in the preview: “+ Note” by the selection, the
   await nav.getByRole('button', { name: 'Line 7 “USD 100” — Show it in the document' }).click()
   await expect.poll(() => highlighted('note-active')).toBe('USD 100')
 })
+
+// Bringing the AI's reply back (Implementation Context §55).
+const REPLY_DOC = ['# Guide', '', 'Intro.', '', '## Exam facts', '', 'The fee is USD 100 per attempt.', '', '## Domains', '', 'Four domains.', '', '## Exam day', '', 'Bring an ID.', ''].join('\n')
+
+async function reviewReply(page: Page, reply: string) {
+  await page.evaluate((r) => {
+    navigator.clipboard.readText = () => Promise.resolve(r)
+  }, reply)
+  await page.getByRole('button', { name: 'Review reply' }).click()
+  return page.getByRole('dialog', { name: 'The AI’s reply' })
+}
+
+test('the AI’s reply: changes grouped by note, not addressed, nobody asked for; apply as one edit, notes done', async ({ page }) => {
+  await page.goto('/')
+  await newDocument(page, REPLY_DOC)
+  const nav = await openOutline(page)
+  await select(page, 'USD 100')
+  await page.keyboard.press('ControlOrMeta+Alt+m')
+  await page.keyboard.type('Per attempt? Say the retake price too.')
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await addNote(page, 'Domains', 'Give the weights.')
+  await addNote(page, 'Exam day', 'Mention the time.')
+
+  const reply = [
+    'Here’s the revised document:',
+    '',
+    '```markdown',
+    REPLY_DOC.replace('Intro.', 'An introduction.')
+      .replace('USD 100 per attempt.', 'USD 100 per attempt; a retake costs the same.')
+      .replace('Four domains.', 'Four domains, weighted 20 / 30 / 30 / 20 %.')
+      .trimEnd(),
+    '```',
+    '',
+    'Let me know if you want anything else changed.',
+  ].join('\n')
+  const dialog = await reviewReply(page, reply)
+  await expect(dialog.getByRole('radio', { name: 'The full document' })).toBeChecked()
+  await expect(dialog.getByText('3 changes · 0 accepted')).toBeVisible()
+  await expect(dialog.getByRole('group', { name: 'Change at line 7' })).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: 'Not addressed' })).toBeVisible()
+  await expect(dialog.getByText('Mention the time.')).toBeVisible()
+  const unasked = dialog.getByRole('region', { name: 'Changes nobody asked for' })
+  await expect(unasked.getByRole('group', { name: 'Change at line 3' })).toBeVisible()
+
+  // Keyboard: the first change has focus; A accepts it and moves on, R rejects the next.
+  await expect(dialog.getByRole('group', { name: 'Change at line 7' })).toBeFocused()
+  await page.keyboard.press('a')
+  await expect(dialog.getByRole('group', { name: 'Change at line 11' })).toBeFocused()
+  await page.keyboard.press('r')
+  await dialog.getByRole('button', { name: 'Accept all on notes' }).click()
+  await expect(dialog.getByText('3 changes · 2 accepted')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Apply 2 changes' }).click()
+  await expect(dialog).toBeHidden()
+
+  const editor = page.locator('textarea')
+  await expect(editor).toHaveValue(/a retake costs the same\./)
+  await expect(editor).toHaveValue(/weighted 20 \/ 30 \/ 30 \/ 20 %/)
+  await expect(editor).toHaveValue(/^# Guide\n\nIntro\./)
+  await expect(page.getByText('Applied 2 changes from the AI')).toBeVisible()
+  await expect(nav.getByRole('button', { name: 'Done', pressed: true })).toHaveCount(2)
+  // Copy for AI now asks only for what's left.
+  await page.getByRole('button', { name: 'Copy for AI' }).click()
+  await expect.poll(() => copied(page)).toContain('Mention the time.')
+  expect(await copied(page)).not.toContain('Give the weights.')
+  // One edit, one undo.
+  await editor.focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(editor).toHaveValue(REPLY_DOC)
+})
+
+test('the AI’s reply pasted in a field: only the changed sections, spliced by heading', async ({ page }) => {
+  await page.goto('/')
+  await newDocument(page, REPLY_DOC)
+  await openOutline(page)
+  await addNote(page, 'Domains', 'Give the weights.')
+  // The clipboard still holds our own prompt: the field opens instead.
+  await page.getByRole('button', { name: 'Copy for AI' }).click()
+  const dialog = await reviewReply(page, await copied(page))
+  const field = dialog.getByRole('textbox', { name: 'The AI’s reply' })
+  await expect(field).toBeFocused()
+  await field.fill('Sure! Here is the changed section:\n\n## Domains\n\nFour domains, weighted.\n')
+  await dialog.getByRole('button', { name: 'Compare' }).click()
+  await expect(dialog.getByRole('radio', { name: 'Only changed sections' })).toBeChecked()
+  await expect(dialog.getByText('1 change · 0 accepted')).toBeVisible()
+  await dialog.getByRole('group', { name: 'Change at line 11' }).getByRole('button', { name: 'Accept' }).click()
+  await dialog.getByRole('button', { name: 'Apply 1 change' }).click()
+  await expect(page.locator('textarea')).toHaveValue(REPLY_DOC.replace('Four domains.', 'Four domains, weighted.'))
+  // Esc closes the screen without changing anything.
+  await expect(await reviewReply(page, '## Domains\n\nNo.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'The AI’s reply' })).toBeHidden()
+  await expect(page.locator('textarea')).toHaveValue(REPLY_DOC.replace('Four domains.', 'Four domains, weighted.'))
+})
