@@ -49,3 +49,24 @@ describe('structure hints: a bold line becomes the level under the heading above
     expect(bold('## Setup\n\n```sh\n# comment\n```\n\n**Options**\n\ntext')).toEqual(['### Options'])
   })
 })
+
+describe('Document type of notes kept in tables', () => {
+  // A study guide's shape: a few first-person sentences, then sections of tables (2026-11-30, §52).
+  const guide = (intro: string) => {
+    const table = ['| Item | Detail |', '|---|---|', ...Array.from({ length: 8 }, (_, i) => `| Fact ${i} | What it means for the exam ${i} |`)].join('\n')
+    const sections = Array.from({ length: 9 }, (_, i) => `## Part ${i + 1}\n\n${intro}\n\n${table}\n`).join('\n')
+    return `# Study guide\n\n${sections}`
+  }
+  it('mostly tables and lists, in the first person: Notes — "Mostly lists and tables"', async () => {
+    const { computeDocStats } = await import('../../src/assist/docStats.ts')
+    const { buildOutline } = await import('../../src/assist/outline.ts')
+    const text = guide('I study these facts first, and I review my mistakes after each mock exam.')
+    expect(computeDocStats(text, buildOutline(text, null), null).kind).toEqual({ id: 'notes', because: ['lists-tables'] })
+  })
+  it('the same shape written impersonally is not called Notes', async () => {
+    const { computeDocStats } = await import('../../src/assist/docStats.ts')
+    const { buildOutline } = await import('../../src/assist/outline.ts')
+    const text = guide('The facts below are listed by the exam guide, and each one is reviewed after a mock exam.')
+    expect(computeDocStats(text, buildOutline(text, null), null).kind?.id).not.toBe('notes')
+  })
+})

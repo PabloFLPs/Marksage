@@ -210,13 +210,6 @@ export function computeDocStats(text: string, outline: OutlineItem[], filename?:
       list.push({ heading: plainHeading(item.heading), line: item.line })
     }
   const sectionTypes = SECTION_TYPES.filter((t) => typeCounts.has(t)).map((t) => [t, typeCounts.get(t)!] as [SectionType, number]).sort((a, b) => b[1] - a[1])
-  const listLines = lines.filter((l) => !l.inCode && /^\s*([-*+]|\d+[.)])\s/.test(l.text)).length
-  const contentLines = lines.filter((l) => !l.inCode && l.text.trim()).length
-  const kind = kindFromFilename(filename) ?? guessKind({ typeCounts, outline, sections: sections.length, words: proseWordList.length, codeBlocks, tables, listShare: contentLines ? listLines / contentLines : 0, avgSentenceWords })
-  // Changelogs often give every release its own H1 under a bare "# Changelog" title — the convention there, not a mistake.
-  const finalFlags =
-    kind?.id === 'changelog' ? flags.filter((f) => f.kind !== 'multipleH1' && !(f.kind === 'emptySection' && f.line === sections[0]?.line)) : flags
-
   // ---- tone ----
   let tone: Tone | null = null
   if (proseWordList.length >= MIN_WORDS_TONE) {
@@ -239,6 +232,28 @@ export function computeDocStats(text: string, outline: OutlineItem[], filename?:
     const voice = per1k(top) < 4 ? 'impersonal' : top === you ? 'you' : top === we ? 'we' : 'i'
     tone = { register, signals, voice }
   }
+
+  const listLines = lines.filter((l) => !l.inCode && /^\s*([-*+]|\d+[.)])\s/.test(l.text)).length
+  const contentLines = lines.filter((l) => !l.inCode && l.text.trim()).length
+  // Table body rows (not the |---| separator): notes kept in tables read like notes kept in lists.
+  const rowLines = lines.filter((l) => !l.inCode && /^\s*\|/.test(l.text) && !/^\s*\|?[\s:|-]+\|?\s*$/.test(l.text)).length
+  const kind =
+    kindFromFilename(filename) ??
+    guessKind({
+      typeCounts,
+      outline,
+      sections: sections.length,
+      words: proseWordList.length,
+      codeBlocks,
+      tables,
+      listShare: contentLines ? listLines / contentLines : 0,
+      rowShare: contentLines ? rowLines / contentLines : 0,
+      firstPerson: tone?.voice === 'i',
+      avgSentenceWords,
+    })
+  // Changelogs often give every release its own H1 under a bare "# Changelog" title — the convention there, not a mistake.
+  const finalFlags =
+    kind?.id === 'changelog' ? flags.filter((f) => f.kind !== 'multipleH1' && !(f.kind === 'emptySection' && f.line === sections[0]?.line)) : flags
 
   return {
     words: allWords,
@@ -291,6 +306,10 @@ function guessKind(d: {
   codeBlocks: number
   tables: number
   listShare: number
+  /** Table body rows, of the non-empty lines. */
+  rowShare: number
+  /** Written in the first person singular ("I"). */
+  firstPerson: boolean
   avgSentenceWords: number
 }): DocStats['kind'] {
   const n = (t: SectionType) => d.typeCounts.get(t) ?? 0
@@ -319,6 +338,10 @@ function guessKind(d: {
   // its shape: long, nested sections, and tables or code to back the prose.
   if (enough && n('explanation') + n('reference') + n('config') + n('performance') + n('security') >= typed * 0.5)
     return { id: 'docs', because: named('explanation', 'reference', 'config', 'performance', 'security') }
+  // Notes kept in tables (2026-11-30, Implementation Context §52): an AI-written study guide — 24 tables, 30 % list
+  // lines, "I" — was "Technical documentation" by its shape. Mostly lists and table rows, in the first person: notes.
+  // Without the "I", a document of mostly tables is left to the rules below (a reference, a spec).
+  if (d.firstPerson && d.listShare < 0.5 && d.listShare + d.rowShare >= 0.5 && d.words >= 40) return { id: 'notes', because: ['lists-tables'] }
   const levels = new Set(d.outline.map((i) => i.level)).size
   if (d.words >= 800 && d.sections >= 8 && levels >= 2 && d.tables + d.codeBlocks >= 3 && d.listShare < 0.5 && d.avgSentenceWords >= 10)
     return { id: 'docs', because: [`shape:${d.sections},${d.tables},${d.codeBlocks}`] }

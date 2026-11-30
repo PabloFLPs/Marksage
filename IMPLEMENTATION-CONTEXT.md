@@ -2110,3 +2110,12 @@ Browsers centre a `<th>` with no alignment, so headers sat centred over left-ali
   technique on the table's own background (scroll-fixed shadows under content-fixed covers in the page colour), so
   the header and stripe backgrounds are translucent ink (2 % / 1.5 %, dark 4 % / 2.5 %) to let them show through.
 - On the guide, its 24 tables together are 14 % shorter (12,081 → 10,412 px in a laptop's split view).
+
+### Document type: Notes, kept in tables
+
+"Technical documentation" came from the shape rule (≥ 800 words, ≥ 8 sections, tables or code, list lines under
+half). Notes needed list lines at half or more; the guide's are 30 %, but with its table rows 72 %. A document
+written in the first person ("I") whose list lines and table body rows make half its lines or more is **Notes**
+now — "Mostly lists and tables, in the first person". Without the "I", a document of mostly tables stays with the
+other rules (a reference or a spec isn't notes). The tone is worked out before the type for that. README and the
+docs pages keep their types (their list + row shares: 0.24–0.31); the docs check guards them.

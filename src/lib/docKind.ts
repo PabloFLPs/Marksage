@@ -14,6 +14,7 @@ export function kindReason(kind: NonNullable<DocStats['kind']>, t: T): string {
   }
   if (first?.startsWith('steps:')) return t('doc.because.steps', { n: first.slice(6) })
   if (first === 'lists') return t('doc.because.lists')
+  if (first === 'lists-tables') return t('doc.because.listsTables')
   if (first === 'prose') return t('doc.because.prose')
   return t('doc.because.sections', { list: kind.because.join(', ') })
 }

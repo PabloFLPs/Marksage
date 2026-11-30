@@ -296,6 +296,7 @@ export const pt: Partial<Record<keyof typeof en, string>> = {
   'doc.n.code.one': '1 bloco de código',
   'doc.because.steps': '{n} títulos do tipo “Passo”',
   'doc.because.lists': 'Quase tudo em listas',
+  'doc.because.listsTables': 'Quase tudo em listas e tabelas, na primeira pessoa',
   'doc.because.prose': 'Texto corrido, pouco código',
   'doc.facts': 'Resumo',
   'doc.words': 'Palavras',

@@ -294,6 +294,7 @@ export const en = {
   'doc.n.code.one': '1 code block',
   'doc.because.steps': '{n} “Step” headings',
   'doc.because.lists': 'Mostly lists',
+  'doc.because.listsTables': 'Mostly lists and tables, in the first person',
   'doc.because.prose': 'Long-form prose, little code',
   'doc.facts': 'At a glance',
   'doc.words': 'Words',
