@@ -70,3 +70,17 @@ describe('Document type of notes kept in tables', () => {
     expect(computeDocStats(text, buildOutline(text, null), null).kind?.id).not.toBe('notes')
   })
 })
+
+describe('Document tab: the hardest section says which, and why', () => {
+  it('names a repeated heading with its parent, and points at its longest sentence', async () => {
+    const { computeDocStats } = await import('../../src/assist/docStats.ts')
+    const { buildOutline } = await import('../../src/assist/outline.ts')
+    const easy = 'The cat sat on the mat. It was warm. The dog ran in the park. '.repeat(10)
+    const long =
+      'Out of scope: designing distributed architectures, administering organizational identity configurations, implementing comprehensive governance frameworks, orchestrating sophisticated infrastructure pipelines, and evaluating specialized foundation models for enterprise deployments.'
+    const text = ['# Guide', '', '## AIF', '', '### Exam facts', '', easy, '', '## DVA', '', '### Exam facts', '', easy, '', long, ''].join('\n')
+    const hardest = computeDocStats(text, buildOutline(text, null), null).hardestSection!
+    expect(hardest).toMatchObject({ heading: 'Exam facts', parent: 'DVA', line: 10, longest: { line: 14 } })
+    expect(hardest.longest!.words).toBeGreaterThanOrEqual(25)
+  })
+})

@@ -2119,3 +2119,15 @@ written in the first person ("I") whose list lines and table body rows make half
 now — "Mostly lists and tables, in the first person". Without the "I", a document of mostly tables stays with the
 other rules (a reference or a spec isn't notes). The tone is worked out before the type for that. README and the
 docs pages keep their types (their list + row shares: 0.24–0.31); the docs check guards them.
+
+### Hardest section: which one, and why
+
+"Hardest section: Exam facts (very hard)" — the guide has two "Exam facts" (AIF-C01's and DVA-C03's), and it was
+DVA-C03's, a facts table plus ~85 words of prose: a short list and one 40-word "Out of scope: …" enumeration of
+long technical words. Tables aren't prose, so they don't count; the score is right about the prose there, but the
+tab gave no way to see it.
+
+- A heading another section shares gets its parent's: "3. DVA-C03 — Developer Associate › Exam facts".
+- Its longest sentence, when 25 words or more, is a second line — "Its longest sentence: 40 words, line 104" — a
+  link to that line (`hardestSection.longest`, found by its first five words in the section's lines). 25, not the
+  long-sentence flag's 40: here it explains a score, it doesn't call the sentence a problem.

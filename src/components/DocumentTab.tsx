@@ -62,9 +62,21 @@ export function DocumentTab({ text, items, filename, onSelect }: DocumentTabProp
             </p>
             <Muted>{t('doc.avgSentence', { n: stats.avgSentenceWords })}</Muted>
             {stats.hardestSection && stats.sections > 1 && (
-              <button type="button" onClick={() => onSelect(stats.hardestSection!.line)} className="mt-1 block text-left text-xs text-ink-muted transition-colors hover:text-accent dark:text-dark-ink-muted dark:hover:text-dark-accent">
-                {t('doc.hardest')}: <span className="font-medium text-ink dark:text-dark-ink">{stats.hardestSection.heading}</span> ({t(`readability.${stats.hardestSection.value}`)})
-              </button>
+              <>
+                <button type="button" onClick={() => onSelect(stats.hardestSection!.line)} className="mt-1 block text-left text-xs text-ink-muted transition-colors hover:text-accent dark:text-dark-ink-muted dark:hover:text-dark-accent">
+                  {t('doc.hardest')}:{' '}
+                  <span className="font-medium text-ink dark:text-dark-ink">
+                    {stats.hardestSection.parent && `${stats.hardestSection.parent} › `}
+                    {stats.hardestSection.heading}
+                  </span>{' '}
+                  ({t(`readability.${stats.hardestSection.value}`)})
+                </button>
+                {stats.hardestSection.longest && (
+                  <button type="button" onClick={() => onSelect(stats.hardestSection!.longest!.line)} className="mt-0.5 block text-left text-xs text-ink-muted underline decoration-line underline-offset-2 transition-colors hover:text-accent dark:text-dark-ink-muted dark:decoration-dark-line dark:hover:text-dark-accent">
+                    {t('doc.longestSentence', { n: stats.hardestSection.longest.words, line: stats.hardestSection.longest.line + 1 })}
+                  </button>
+                )}
+              </>
             )}
           </>
         ) : (

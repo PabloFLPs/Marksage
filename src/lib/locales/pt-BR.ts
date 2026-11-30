@@ -316,6 +316,7 @@ export const pt: Partial<Record<keyof typeof en, string>> = {
   'doc.readability': 'Legibilidade',
   'doc.readabilityShort': 'Curto demais para avaliar',
   'doc.hardest': 'Seção mais difícil',
+  'doc.longestSentence': 'A frase mais longa dela: {n} palavras, linha {line}',
   'doc.avgSentence': 'Frase média: {n} palavras',
   'doc.tone': 'Tom',
   'doc.tone.formal': 'Formal',

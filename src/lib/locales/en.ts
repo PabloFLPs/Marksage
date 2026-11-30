@@ -314,6 +314,7 @@ export const en = {
   'doc.readability': 'Readability',
   'doc.readabilityShort': 'Too short to judge',
   'doc.hardest': 'Hardest section',
+  'doc.longestSentence': 'Its longest sentence: {n} words, line {line}',
   'doc.avgSentence': 'Average sentence: {n} words',
   'doc.tone': 'Tone',
   'doc.tone.formal': 'Formal',

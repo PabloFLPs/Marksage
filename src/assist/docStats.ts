@@ -52,7 +52,15 @@ export interface DocStats {
   language: 'en' | 'pt' | 'mixed' | 'unknown' | null
   /** Whole document (prose only); null when there's too little text to judge. */
   readability: { lix: number; value: number } | null
-  hardestSection: { heading: string; line: number; value: number } | null
+  hardestSection: {
+    heading: string
+    line: number
+    value: number
+    /** Its parent's heading, when another section has the same heading ("DVA-C03 › Exam facts"). */
+    parent?: string
+    /** Its longest sentence (25+ words) and the 0-based line it starts on: what to go and look at. */
+    longest?: { words: number; line: number }
+  } | null
   avgSentenceWords: number
   kind: { id: DocKind; because: string[] } | null
   tone: Tone | null
@@ -72,6 +80,8 @@ export interface Tone {
 
 const WPM = 230
 const MIN_WORDS_READABILITY = 80
+/** A sentence this long is worth pointing at in the hardest section (shorter than a flagged long sentence). */
+const POINTED_SENTENCE = 25
 const MIN_WORDS_TONE = 60
 const LONG_SENTENCE = 40
 const LONG_SECTION = 1000
@@ -193,11 +203,40 @@ export function computeDocStats(text: string, outline: OutlineItem[], filename?:
   const bucket = (v: number) => READABILITY_EDGES.filter((e) => v >= e).length
   const whole = proseWordList.length >= MIN_WORDS_READABILITY ? lix(prose) : null
   let hardestSection: DocStats['hardestSection'] = null
-  for (const s of sections) {
+  let hardestIndex = -1
+  for (const [k, s] of sections.entries()) {
     const own = proseOf(s.own)
     if (words(own).length < MIN_WORDS_READABILITY) continue
     const v = lix(own).lix
-    if (!hardestSection || v > hardestSection.value) hardestSection = { heading: plainHeading(s.heading), line: s.line, value: v }
+    if (!hardestSection || v > hardestSection.value) {
+      hardestSection = { heading: plainHeading(s.heading), line: s.line, value: v }
+      hardestIndex = k
+    }
+  }
+  // Which one, and why (2026-11-30, Implementation Context §52): an AI-written guide had two "Exam facts", and the
+  // tab didn't say which; and a section that's mostly a table is judged on its little prose — there, one 50-word
+  // "Out of scope: …" list. So a repeated heading gets its parent's, and the longest sentence is a click away.
+  if (hardestSection) {
+    const s = sections[hardestIndex]
+    const name = hardestSection.heading.toLowerCase()
+    if (sections.some((o, j) => j !== hardestIndex && plainHeading(o.heading).toLowerCase() === name)) {
+      const parent = sections.slice(0, hardestIndex).reverse().find((o) => o.level < s.level)
+      if (parent) hardestSection.parent = plainHeading(parent.heading)
+    }
+    const flat = (t: string) => t.replace(/\u2022\u2063/g, '').replace(/\s+/g, ' ').trim()
+    const longest = sentencesOf(proseOf(s.own))
+      .map(flat)
+      .reduce((a, b) => (words(b).length > words(a).length ? b : a), '')
+    const n = words(longest).length
+    if (n >= POINTED_SENTENCE) {
+      const start = longest.split(' ').slice(0, 5).join(' ')
+      const end = sections[hardestIndex + 1]?.line ?? lines.length
+      for (let i = s.line + 1; i < end; i++)
+        if (!lines[i].inCode && flat(proseOf(lines[i].text)).includes(start)) {
+          hardestSection.longest = { words: n, line: i }
+          break
+        }
+    }
   }
 
   // ---- section types (from the Outline) and the document kind ----
