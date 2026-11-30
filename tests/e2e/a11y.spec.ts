@@ -22,6 +22,10 @@ for (const theme of ['light', 'dark'] as const) {
 
     test('start screen', async ({ page }) => {
       await page.goto('/')
+      // The demo plays on: a new headline could start fading in while axe measures (Firefox CI, 2026-11-30 —
+      // .demo-headline mid-fade). Paused, the scan sees a still frame.
+      await page.getByRole('button', { name: 'Pause', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
       await scan(page, 'start screen')
     })
 

@@ -2086,3 +2086,9 @@ showed every line changed. Pablo's go: keep it, small.
 Tests: unit (detection, majority, UTF-8 / UTF-16 / Windows-1252, the round trip, a stored format checked); E2E (a
 CRLF + BOM file, a line typed, exported byte for byte; again after a reload and from Recent; a plain file exports
 LF and the panel says nothing).
+
+CI after 3.58.0 (WebKit, Firefox): two test races, no app change. WebKit pressed Enter in the Export panel before its
+name field had focus (it takes it a frame after the panel shows), so no download — the test now waits for the
+field's focus, as the older Export test waits for its selection. Firefox's axe scan of the start screen caught
+`.demo-headline` mid-fade: the scan waits for animations to end, but the demo plays on and a new headline can start
+fading while axe measures — the test pauses the demo first.

@@ -287,6 +287,8 @@ test('a CRLF file with a byte-order mark exports as it was written — also what
   const exported = async () => {
     await page.keyboard.press('ControlOrMeta+s')
     await expect(page.getByText('The download keeps the opened file’s Windows line endings (CRLF) and byte-order mark (BOM).')).toBeVisible()
+    // The name field takes focus a frame after the panel shows; Enter before that went elsewhere (WebKit CI).
+    await expect(page.locator('#export-name')).toBeFocused()
     const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')])
     return readFileSync((await download.path())!)
   }
@@ -310,6 +312,7 @@ test('a plain LF file exports as LF, and the Export panel says nothing about lin
   await expect(page.locator('.markdown-body h1')).toHaveText('Plain')
   await page.keyboard.press('ControlOrMeta+s')
   await expect(page.locator('#export-name')).toHaveValue('plain.md')
+  await expect(page.locator('#export-name')).toBeFocused()
   await expect(page.getByText(/line endings|byte-order mark/)).toHaveCount(0)
   const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')])
   expect(readFileSync((await download.path())!, 'utf8')).toBe('# Plain\n\ntext\n')
