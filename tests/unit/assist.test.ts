@@ -84,3 +84,11 @@ describe('Document tab: the hardest section says which, and why', () => {
     expect(hardest.longest!.words).toBeGreaterThanOrEqual(25)
   })
 })
+
+describe('Document tab: links', () => {
+  it('counts bare URLs and <autolinks> as links, once each, next to [text](url) ones', async () => {
+    const { computeDocStats } = await import('../../src/assist/docStats.ts')
+    const text = ['# Links', '', '- Exam guide: https://docs.aws.amazon.com/x/guide.html', '- [Bedrock](https://aws.amazon.com/bedrock/) and <https://example.com/a>', '- `https://in.code/not`', ''].join('\n')
+    expect(computeDocStats(text, [], null).links).toBe(3)
+  })
+})

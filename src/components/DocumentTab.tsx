@@ -7,6 +7,7 @@ import type { OutlineItem } from '../assist/outline'
 import { SECTION_ICONS } from './sectionIcons'
 import { useI18n } from '../hooks/useI18n'
 import { kindReason } from '../lib/docKind'
+import { countKey } from '../lib/i18n'
 
 interface DocumentTabProps {
   /** The text the outline was built from (deferred while typing). */
@@ -14,12 +15,15 @@ interface DocumentTabProps {
   items: OutlineItem[]
   filename: string | null
   onSelect: (line: number) => void
+  /** Smart Assist's suggestions waiting in the Suggestions tab, and how to go there — Worth a look points at them. */
+  pending?: number
+  onSuggestions?: () => void
 }
 
 const MAX_CHIPS = 6
 
 /** The Document tab: facts, what the document looks like, readability, tone signals, things worth a look. */
-export function DocumentTab({ text, items, filename, onSelect }: DocumentTabProps) {
+export function DocumentTab({ text, items, filename, onSelect, pending = 0, onSuggestions }: DocumentTabProps) {
   const { t, lang } = useI18n()
   const stats = useMemo(() => computeDocStats(text, items, filename), [text, items, filename])
   const num = (n: number) => n.toLocaleString(lang)
@@ -105,6 +109,12 @@ export function DocumentTab({ text, items, filename, onSelect }: DocumentTabProp
 
       <Block icon={Eye} title={t('doc.flags')}>
         {stats.flags.length === 0 ? <Muted>{t('doc.flags.none')}</Muted> : <Flags flags={stats.flags} onSelect={onSelect} />}
+        {/* "Nothing stands out" read as all clear while Suggestions held fixes (2026-11-30, §52). */}
+        {pending > 0 && onSuggestions && (
+          <button type="button" onClick={onSuggestions} className="mt-1.5 block text-left text-xs text-accent underline decoration-accent/40 underline-offset-2 transition-colors hover:decoration-accent dark:text-dark-accent dark:decoration-dark-accent/40 dark:hover:decoration-dark-accent">
+            {t(countKey('doc.suggestionsWaiting', pending), { n: num(pending) })}
+          </button>
+        )}
       </Block>
 
       <p className="mt-4 text-[11px] leading-snug text-ink-muted dark:text-dark-ink-muted">{t('doc.footer')}</p>

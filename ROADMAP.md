@@ -163,6 +163,16 @@ Review notes (shipped 2026-11-28, IMPLEMENTATION-CONTEXT §47) — next steps:
 - **"+ Note" on the preview's headings**, next to the Outline's.
 - **Bring the AI's reply back:** paste the revised document and see, note by note, what changed (accept / reject).
 
+Section types for notes and study guides — planned (Pablo, 2026-11-30: new types, by retraining the section model):
+
+- The 16 types describe software docs; an AI-written AWS study guide (617 lines, 50 sections) got 2, both right,
+  and nothing for the rest. Candidates from its headings, to check against more notes / guides / plans first:
+  **comparison / decision** ("Which certification to take", "Decision rule"), **facts** ("Exam facts",
+  "Domains", "Exam day"), **plan / checklist** ("Phase 1 — AIF-C01 (about 4 weeks)", "Next actions", "Am I
+  ready?"), **resources** ("Useful links" — a navigation heading today, never typed), **cost / pricing**
+  ("Discounts"). Each new type needs heading phrases (EN + PT-BR), training examples, an icon and the Document tab's
+  label; the docs check's expectations move with it. IMPLEMENTATION-CONTEXT §52 has the investigation.
+
 Diagrams — an option, not planned (Pablo, 2026-11-30: he prefers ELK's right angles, so ELK stays):
 
 - **Mermaid with dagre instead of ELK.** Mermaid 12's default is `layout: "elk"`, so the first flowchart fetches and

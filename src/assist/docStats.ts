@@ -142,6 +142,9 @@ export function computeDocStats(text: string, outline: OutlineItem[], filename?:
         if (VAGUE_LINK.test(m[2].replace(/[*_`]/g, '').trim())) flags.push({ kind: 'vagueLink', line: i, detail: m[2] })
       }
     }
+    // Bare URLs are links too (GFM autolinks, and <https://…>) — an AI-written guide listed 30 that way and showed
+    // none (2026-11-30, §52). What's left once the [text](url) links and images are taken out.
+    links += t.replace(/!?\[[^\]]*\]\([^)]*\)/g, '').match(/\bhttps?:\/\/[^\s<>]+/gi)?.length ?? 0
     for (const m of t.matchAll(/<img\b[^>]*>/gi)) {
       images++
       if (!/\balt\s*=\s*["'][^"']+["']/i.test(m[0])) flags.push({ kind: 'imageNoAlt', line: i })

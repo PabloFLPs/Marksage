@@ -128,7 +128,7 @@ export function OutlinePanel({ items, status, activeLine, onSelect, onHover, onC
         </div>
       ) : current === 'document' ? (
         <div role="tabpanel" id="panel-document" aria-labelledby="panel-tab-document" className="flex min-h-0 flex-1 flex-col">
-          <DocumentTab text={text} items={items} filename={filename} onSelect={onSelect} />
+          <DocumentTab text={text} items={items} filename={filename} onSelect={onSelect} pending={pending} onSuggestions={() => onTabChange('suggestions')} />
         </div>
       ) : (
         <div role="tabpanel" id="panel-outline" aria-labelledby="panel-tab-outline" className="flex min-h-0 flex-1 flex-col">

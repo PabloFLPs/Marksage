@@ -340,6 +340,8 @@ export const pt: Partial<Record<keyof typeof en, string>> = {
   'doc.types': 'Tipos de seção',
   'doc.flags': 'Vale conferir',
   'doc.flags.none': 'Nada chama a atenção.',
+  'doc.suggestionsWaiting': '{n} sugestões esperando em Sugestões',
+  'doc.suggestionsWaiting.one': '1 sugestão esperando em Sugestões',
   'doc.flag.untaggedCode': 'Blocos de código sem linguagem',
   'doc.flag.headingJump': 'Hierarquia de títulos quebrada',
   'doc.flag.multipleH1': 'Mais de um título principal (H1)',

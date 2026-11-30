@@ -338,6 +338,8 @@ export const en = {
   'doc.types': 'Section types',
   'doc.flags': 'Worth a look',
   'doc.flags.none': 'Nothing stands out.',
+  'doc.suggestionsWaiting': '{n} suggestions are waiting in Suggestions',
+  'doc.suggestionsWaiting.one': '1 suggestion is waiting in Suggestions',
   'doc.flag.untaggedCode': 'Code blocks without a language',
   'doc.flag.headingJump': 'Broken heading hierarchy',
   'doc.flag.multipleH1': 'Extra top-level titles',

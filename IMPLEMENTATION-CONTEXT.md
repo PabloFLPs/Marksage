@@ -2095,7 +2095,7 @@ fading while axe measures — the test pauses the demo first.
 
 ## 52. The Document tab on an AI-written study guide (2026-11-30)
 
-Pablo's 617-line AWS study guide (written by an AI: 50 sections, 24 tables, ~35 bare links, no code) got
+Pablo's 617-line AWS study guide (written by an AI: 50 sections, 24 tables, 30 bare links, no code) got
 "Technical documentation · Hardest section: Exam facts (very hard) · Nothing stands out". Investigated with the
 docs check's own analysis and in the app; four fixes, one commit each, and one limit recorded for later.
 
@@ -2131,3 +2131,23 @@ tab gave no way to see it.
 - Its longest sentence, when 25 words or more, is a second line — "Its longest sentence: 40 words, line 104" — a
   link to that line (`hardestSection.longest`, found by its first five words in the section's lines). 25, not the
   long-sentence flag's 40: here it explains a score, it doesn't call the sentence a problem.
+
+### Links, and what's waiting in Suggestions
+
+- **Bare URLs count as links.** Only `[text](url)` counted, so the guide's 30 links (`- Exam guide: https://…`,
+  GFM autolinks) showed as none, and "Links" was missing from At a glance. Now `https://…` and `<https://…>` count
+  too, once each (outside code, and not the URL inside a `[text](url)`).
+- **Worth a look points at Suggestions.** "Nothing stands out" read as all clear while the Suggestions tab held 8
+  fixes (bold labels — "**Lambda**", "**DynamoDB**" — offered as headings, rightly). When suggestions are waiting,
+  the block ends with "8 suggestions are waiting in Suggestions", which opens that tab (EN + PT-BR, singular too).
+
+### Not changed: section types (for later)
+
+Two of the guide's 50 sections got a type, both right (Explanation for "GenAI core concepts", Roadmap for
+"Roadmap"); the AI mode added none. The types are a software-docs taxonomy (overview, setup, guide, reference,
+config, example, troubleshooting, changelog, contributing, legal, security, performance, deployment,
+explanation, glossary, roadmap) — a study guide's sections fit none of them: "Which certification to take",
+"Decision rule" (a comparison / decision), "Exam facts", "Domains" (facts), "Am I ready?", "Phase 1 — AIF-C01
+(about 4 weeks)", "Next actions" (a plan / checklist), "Useful links" (resources — a navigation heading, never
+typed), "Exam day", "Discounts". Pablo plans new section types, by retraining the section model; ROADMAP §4 lists
+the candidates from this guide.

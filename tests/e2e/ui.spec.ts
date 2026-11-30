@@ -179,3 +179,11 @@ test('About: the Smart Assist intro links to the sample; no big button competes 
   await smartAssist.getByRole('button', { name: 'Try it on a sample document' }).click()
   await expect(page.locator('header')).toContainText('pitwall-README.md')
 })
+
+test('Document tab: Worth a look points at the suggestions waiting, and goes there', async ({ page }) => {
+  await openSample(page)
+  const bar = page.getByRole('group', { name: 'Outline and document insights' })
+  await bar.getByRole('button', { name: 'Document', exact: true }).click()
+  await page.getByRole('tabpanel').getByRole('button', { name: /suggestions? (is|are) waiting in Suggestions$/ }).click()
+  await expect(page.getByRole('tabpanel')).toHaveAttribute('id', 'panel-suggestions')
+})
