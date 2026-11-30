@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Search } from 'lucide-react'
 import { Presence } from './motion'
@@ -58,16 +58,27 @@ export function CommandPalette({ open, onClose, commands, matcher = fuzzyMatcher
 
   const shown = useMemo(() => (open ? rankedInGroups(commands, query, matcher) : []), [commands, query, open, matcher])
 
-  useEffect(() => {
+  // Each opening starts empty from its first frame: reset while rendering, not in an effect. Reset in an effect, the
+  // palette showed the last query for a frame, and typing that landed before the effect ran was erased by it — typing
+  // the same query again doesn't even fire onChange (the value matches what React last drew), so Enter ran the first
+  // row of the full list, New document (the flaky "Done notice" e2e test, 2026-11-30; Implementation Context §50).
+  const [openedFor, setOpenedFor] = useState(open)
+  if (open !== openedFor) {
+    setOpenedFor(open)
+    if (open) {
+      setQuery('')
+      setActive(0)
+    }
+  }
+
+  // A layout effect, so "where focus was" is read before anything can move it (a passive one could run after the
+  // first keystroke had already focused the input, and closing then sent focus back to the input).
+  useLayoutEffect(() => {
     if (!open) return
     before.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setQuery('')
-    setActive(0)
     const id = window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
     return () => window.cancelAnimationFrame(id)
   }, [open])
-
-  useEffect(() => setActive(0), [query])
 
   // Keep the active row in view while moving with the arrows.
   useEffect(() => {
@@ -127,7 +138,10 @@ export function CommandPalette({ open, onClose, commands, matcher = fuzzyMatcher
               aria-activedescendant={shown[active] ? `${listId}-${active}` : undefined}
               aria-autocomplete="list"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setActive(0) // with the query, not an effect after it: Enter right after typing runs the top match
+              }}
               onKeyDown={onKeyDown}
               placeholder={t('palette.placeholder')}
               spellCheck={false}

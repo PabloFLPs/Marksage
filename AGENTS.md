@@ -71,7 +71,9 @@ src/
                           each group's rows kept together);
                           the commands are defined once in `commands/registry.ts` (id, message keys, search words, `when`, `run`),
                           listed by `hooks/usePaletteCommands.tsx` (+ recent documents). Rules + AI from it opens the Assist menu on the notice
-                          (`assistNoticeRequest`) until the notice was seen — never skip it.
+                          (`assistNoticeRequest`) until the notice was seen — never skip it. Each opening resets the query
+                          while rendering, not in an effect: an effect showed the last query for a frame and could erase
+                          what was typed before it ran (Enter then ran New document — Implementation Context §50).
     MermaidView.tsx       Mermaid, lazily imported, one drawing at a time, drawings cached by theme + source: `MermaidView`
                           (the docs' DocDiagram) and `MermaidBlock` — a document's ```mermaid block (MarkdownPreview's `pre`):
                           drawn when near the screen (its observer's root = the preview's `.scroll-area`, or the margin

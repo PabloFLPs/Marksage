@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DocName } from '../../src/components/DocName'
 import { CommandPalette, type Command } from '../../src/components/CommandPalette'
@@ -66,6 +67,31 @@ describe('CommandPalette', () => {
     expect(run.about).toHaveBeenCalledTimes(1)
     fireEvent.change(box, { target: { value: 'export about' } })
     expect(screen.queryAllByRole('option')).toHaveLength(0)
+  })
+
+  it('reopened, it is empty from its first frame — the last query never shows, so typing can\'t be erased', () => {
+    // What the input holds when the reopening is committed (a layout effect after the palette's): the first frame.
+    const firstFrame: string[] = []
+    function Probe({ open }: { open: boolean }) {
+      useLayoutEffect(() => {
+        if (open) firstFrame.push(document.querySelector<HTMLInputElement>('[role="combobox"]')?.value ?? '(none)')
+      }, [open])
+      return null
+    }
+    const ui = (open: boolean) => (
+      <>
+        <CommandPalette open={open} onClose={() => {}} commands={commands} />
+        <Probe open={open} />
+      </>
+    )
+    const { rerender } = render(ui(true))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'about' } })
+    rerender(ui(false))
+    act(() => vi.runAllTimers()) // the exit animation
+    rerender(ui(true))
+    expect(firstFrame).toEqual(['', ''])
+    expect(screen.getByRole('combobox')).toHaveProperty('value', '')
+    expect(screen.getAllByRole('option')).toHaveLength(2)
   })
 })
 

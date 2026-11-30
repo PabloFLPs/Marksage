@@ -2007,3 +2007,28 @@ writing were 220 px. Five widths, all centered, so no edge repeated.
 
 Measured with the start screen returning, demo open (EN 1440, PT-BR 1440, PT-BR 412): every box and every filled
 button share their left and right edges.
+
+## 50. The two flaky E2E tests (2026-11-30)
+
+Both reproduced in the cloud sandbox by running the test 40 times at 6 workers on 2 CPUs (3× oversubscribed — the
+load that brought them out), then explained with logs from the page before anything changed. No retries, no longer
+timeouts.
+
+### "Done notice" (Undo after a palette edit) — a palette bug
+
+Received `""`: after the first edit and its Undo, the second "Bulleted list" emptied the editor. An input-event log
+showed no edit at all — the palette ran **New document**. Its `run` log: `query=''`, the full list shown.
+
+- The palette keeps its query while closed. Reopened, its first frame showed the last one ("bulleted list"), and a
+  passive effect reset it to `''` after paint.
+- Under load, Playwright's `fill('bulleted list')` landed before that effect. The input's value equalled what React
+  last drew, so React's value tracker fired no `onChange` — then the effect cleared the query, and Enter ran the
+  first row of the full list.
+- A person hits it the same way: reopen and quickly type what was there before.
+
+Fix (`CommandPalette.tsx`): the query and the active row reset **while rendering** the opening (the "state from a
+changed prop" pattern), so the first frame is already empty; `active` resets with the query in `onChange` (an effect
+after it could leave Enter on a stale row); where focus was is read in a layout effect (a passive one could read
+the palette's own input once the first keystroke had focused it, and closing would send focus back there).
+Unit test: a layout effect after the palette records the input's value on the reopening commit — `'about'` before
+the fix, `''` now. The E2E test: 120 runs at 6 workers, all pass (1–2 in 40 failed before).
