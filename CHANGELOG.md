@@ -8,7 +8,7 @@ app’s `#story` page and `IMPLEMENTATION-CONTEXT.md`. Dates: America/Sao_Paulo.
 
 ## 3.x — Marksage’s own trained code-language model ships (later the Rules + AI mode)
 
-- **3.61.0** · 2026-11-30 · `(this commit)` · feat(notes): bring the AI's reply back — each change under the note it answers, accepted or rejected, applied as one edit
+- **3.61.0** · 2026-11-30 · `46eaf43` · feat(notes): bring the AI's reply back — each change under the note it answers, accepted or rejected, applied as one edit
 - **3.60.0** · 2026-11-30 · `7e7ba14` · feat(notes): notes on a selection or a line, found again when the text moves
 - **3.59.0** · 2026-11-30 · `cb4ccf5` · feat(notes): + Note on the preview's headings, and the count once a section has notes
 - **3.58.4** · 2026-11-30 · `a2c15cd` · fix(document): bare URLs count as links, and Worth a look points at the suggestions waiting

@@ -1,0 +1,59 @@
+# Release tags, only once CI has passed (scripts/release-tag.ts; AGENTS.md, "Versioning"). After every successful CI
+# run on a push to main, the commit CI tested is tagged v<version> if anything since the last tag asked for it — a
+# `Release: <what it is>` trailer, or a new major. "Run workflow" tags the latest green main with a title typed there.
+name: Tag
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      title:
+        description: What this release is (one line; becomes "Marksage <version> — <title> (<date>).")
+        required: true
+
+permissions:
+  contents: write # create and push the tag
+  actions: read # find the latest green CI run (Run workflow)
+
+concurrency:
+  group: tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0 # the history and the tags: the last tag, the commits since, their trailers
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: The commit CI passed
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -n "$RUN_SHA" ]; then sha="$RUN_SHA"
+          else sha=$(gh run list --workflow CI --branch main --event push --status success --limit 1 --json headSha -q '.[0].headSha')
+          fi
+          [ -n "$sha" ] || { echo "::error::No successful CI run on main"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Tag it, if a release was asked for
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+          TITLE: ${{ github.event.inputs.title }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$TITLE" ]; then
+            node --experimental-strip-types scripts/release-tag.ts "$SHA" --title "$TITLE" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            node --experimental-strip-types scripts/release-tag.ts "$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi

@@ -333,5 +333,14 @@ The version comes from the git history (`scripts/version.ts`): `feat` → minor,
 don't change it; majors only at the three commits listed in `MAJORS` (the product's generations). Versions before
 3.33.3 were assigned retroactively with the same rule. For every commit: `npm run version:next -- "<the commit
 message>"` before committing (writes `package.json`, `package-lock.json`'s two version fields and `CHANGELOG.md` — include them in the commit), then
-`npm run version:check` after it. Git tags only for milestones (`v1.0.0`, `v2.0.0`, `v3.0.0`) and versions shown
-publicly (annotated; Pablo pushes them with `git push --tags`). About shows the version next to the commit.
+`npm run version:check` after it. About shows the version next to the commit.
+
+**Tags are releases, made by CI** (since 2026-11-30, `.github/workflows/tag.yml` + `scripts/release-tag.ts`). After
+every successful CI run on a push to main, the commit CI tested is tagged `v<version>` (annotated, "Marksage <version>
+— <title> (<date>).") when something since the last tag asked for it: a **`Release: <what this release is>`
+trailer** in a commit's last paragraph (next to Co-Authored-By), or a new major. The commit that completes something
+worth a release carries the trailer — a feature, or a set of fixes before a big change; most commits don't. A release
+whose CI failed gets its tag on the fix that passes, so no tag needs replacing. Never tag by hand; to tag the latest
+green main without a trailer: Actions → Tag → Run workflow, with a title. The releases so far: v1.0.0, v2.0.0,
+v3.0.0 (the generations), v3.33.3 (versioning adopted), v3.50.0 (public launch), v3.55.2 (Mermaid diagrams),
+v3.57.0 (review notes), v3.61.0 (review notes v1.1 and the fixes before CodeMirror).

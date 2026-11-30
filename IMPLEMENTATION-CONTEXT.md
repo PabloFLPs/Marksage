@@ -2276,3 +2276,24 @@ Marksage and is reviewed change by change, against the notes that asked for it.
   changes. a11y: the screen with a change on a note and one nobody asked for, light and dark.
 - **Limits.** A heading the AI renamed shows as a section removed and a new one. A long paragraph rewritten in place
   is one hunk (accept or reject it whole). Setext headings aren't read as sections when splicing.
+
+## 56. Release tags, made by CI after it passes (2026-11-30)
+
+Tags were made by hand, in a session, before CI had run: a tag could land on a commit whose pipeline then failed,
+so the fix needed a second tag and the first one deleted (v3.57.2 → v3.57.3, then → v3.59.0). Pablo asked for tags
+on relevant builds only, and only after CI succeeds.
+
+- **The rule** (`scripts/release-tag.ts`, `releaseTag()` pure and unit-tested): for a commit CI passed, tag
+  `v<version>` (package.json at that commit) when, since the last tag reachable from it, a commit carries a
+  `Release: <what it is>` trailer, or the major went up. Several trailers in one push → one tag naming them all.
+  Nothing asked → no tag. The tag exists, or a later commit is tagged already (a newer CI run finished first) →
+  nothing. Message as the hand-made ones: "Marksage <version> — <titles> (<date>)." (America/Sao_Paulo).
+- **After CI** (`.github/workflows/tag.yml`): `workflow_run` on CI completed, `success` and a push to main → the run's
+  `head_sha`. The tag goes on the tested commit, so it carries everything since the last tag — a release commit whose
+  CI failed is tagged on the fix that passes. "Run workflow" (a title by hand) tags the latest green main, found with
+  `gh run list`. Tags are pushed with the workflow's token (`contents: write`); they trigger no other workflow.
+- **The set, curated with Pablo:** v1.0.0, v2.0.0, v3.0.0, v3.33.3 (versioning adopted), v3.50.0 (public launch),
+  v3.55.2 relabelled as the Mermaid release (3.55.0 shipped the diagrams, 3.55.1–2 finished them), v3.57.0 added
+  (review notes), v3.59.0 removed — its place taken by v3.61.0, the first tag the workflow makes: the commit adding
+  it carries `Release: Review notes v1.1, and the fixes and improvements before CodeMirror`.
+- The workflow file was written by Pablo: the remote tools can't write `.github/workflows` (protected), by design.
