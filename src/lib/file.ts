@@ -24,34 +24,73 @@ export function unixLineEndings(text: string): string {
   return text.includes('\r') ? text.replace(/\r\n?/g, '\n') : text
 }
 
+/**
+ * How a file was written, kept so Export writes it back the same way (2026-11-30, Implementation Context §51): a
+ * Windows user's CRLF file came back LF, and git showed every line changed. Only what differs from Marksage's own
+ * LF, no byte-order mark. Inside the app the text is always LF; only the downloaded `.md` gets the format back —
+ * Copy Markdown, print and Review notes stay LF. The encoding isn't kept: Windows-1252 and UTF-16 export as UTF-8.
+ */
+export interface FileFormat {
+  /** Windows line endings: most of the file's line breaks were CRLF (a mixed file goes the majority's way). */
+  crlf?: true
+  /** It started with a byte-order mark (UTF-8's, or UTF-16's — that file exports as UTF-8 with the BOM). */
+  bom?: true
+}
+
+/** The format of the file's text as read (before `unixLineEndings`). A lone CR (classic Mac) counts as LF. */
+export function fileFormat(raw: string, bom: boolean): FileFormat | undefined {
+  const crlf = raw.match(/\r\n/g)?.length ?? 0
+  const lf = (raw.match(/\n/g)?.length ?? 0) - crlf
+  if (crlf <= lf && !bom) return undefined
+  return { ...(crlf > lf && { crlf: true as const }), ...(bom && { bom: true as const }) }
+}
+
+/** A stored format (the document, a Recent entry), checked: anything else is no format. */
+export function readFileFormat(value: unknown): FileFormat | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const { crlf, bom } = value as Record<string, unknown>
+  if (crlf !== true && bom !== true) return undefined
+  return { ...(crlf === true && { crlf: true as const }), ...(bom === true && { bom: true as const }) }
+}
+
+/** The text as the file had it: CRLF and the byte-order mark back, when it had them. */
+export function withFileFormat(text: string, format?: FileFormat): string {
+  const body = format?.crlf ? text.replace(/\n/g, '\r\n') : text
+  return format?.bom ? '\uFEFF' + body : body
+}
+
 export function isMarkdownFile(filename: string): boolean {
   const lower = filename.toLowerCase()
   return ACCEPTED_EXTENSIONS.some((ext) => lower.endsWith(ext))
 }
 
 /**
- * The file's text: UTF-16 when it starts with that byte-order mark, else UTF-8 — and when the bytes aren't valid
- * UTF-8, Windows-1252 (Latin-1's superset), the usual encoding of older Western files. Reading those as UTF-8
- * turned "Título" into "T�tulo", and Export then saved the damage (development check #29).
+ * The file's text (LF) and how it was written: UTF-16 when it starts with that byte-order mark, else UTF-8 — and
+ * when the bytes aren't valid UTF-8, Windows-1252 (Latin-1's superset), the usual encoding of older Western files.
+ * Reading those as UTF-8 turned "Título" into "T�tulo", and Export then saved the damage (development check #29).
  */
-export async function readFileAsText(file: File): Promise<string> {
+export async function readFileAsText(file: File): Promise<{ text: string; format?: FileFormat }> {
   let bytes: Uint8Array
   try {
     bytes = new Uint8Array(await file.arrayBuffer())
   } catch {
     throw new Error(`Failed to read "${file.name}"`)
   }
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return unixLineEndings(new TextDecoder('utf-16le').decode(bytes))
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return unixLineEndings(new TextDecoder('utf-16be').decode(bytes))
+  const read = (raw: string, bom: boolean) => ({ text: unixLineEndings(raw), format: fileFormat(raw, bom) })
+  // The decoders drop a byte-order mark themselves; it's noted, so Export can put it back.
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return read(new TextDecoder('utf-16le').decode(bytes), true)
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return read(new TextDecoder('utf-16be').decode(bytes), true)
+  const utf8Bom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf
   try {
-    return unixLineEndings(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+    return read(new TextDecoder('utf-8', { fatal: true }).decode(bytes), utf8Bom)
   } catch {
-    return unixLineEndings(new TextDecoder('windows-1252').decode(bytes))
+    return read(new TextDecoder('windows-1252').decode(bytes), false)
   }
 }
 
-export function downloadMarkdown(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
+/** A `.md` download, written as the file it came from was (`format`: CRLF, byte-order mark), else LF. */
+export function downloadMarkdown(filename: string, content: string, format?: FileFormat): void {
+  const blob = new Blob([withFileFormat(content, format)], { type: 'text/markdown;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url

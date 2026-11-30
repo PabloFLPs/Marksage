@@ -157,6 +157,9 @@ training/                 Own models' pipeline (collect → split → train; bui
   touch screens — the editor would pop up the keyboard). The editor textarea carries `data-editor`.
 - **Files:** `lib/file.ts` `ACCEPTED_EXTENSIONS` — Markdown only (`.md .markdown .mdx .mdown .mkd .mkdn .mdwn`);
   `.txt` is refused on purpose; `looksBinary` refuses renamed binaries. Keep `error.notMarkdown` listing the same set.
+  Text is LF inside the app (`unixLineEndings` where it comes in). `readFileAsText` also returns the file's `format`
+  (CRLF by majority, a byte-order mark), kept on the document, in storage and in Recent; only the `.md` download
+  writes it back (`withFileFormat`) — Copy, print and Review notes stay LF, and the Export panel says what's kept.
 - **Saving:** `useMarkdownFile` debounces saves (300 ms) and also flushes on `pagehide` / `visibilitychange`; New
   saves the empty document at once. Don't remove either — a reload right after typing used to lose text.
   "Delete all Marksage data" sets `wiped` (`lib/storage.ts`, `isWiped()`) so that flush and any pending save write

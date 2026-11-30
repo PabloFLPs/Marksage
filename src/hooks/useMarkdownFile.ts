@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { READ_ONLY_DOC_CHARS, isMarkdownFile, looksBinary, readFileAsText, unixLineEndings } from '../lib/file'
+import { READ_ONLY_DOC_CHARS, isMarkdownFile, looksBinary, readFileAsText, readFileFormat, unixLineEndings, type FileFormat } from '../lib/file'
 import { clearStoredDocument, loadDocument, saveDocument } from '../lib/storage'
 import { pruneNotes } from '../lib/storage'
 import {
@@ -20,6 +20,8 @@ export interface MarkdownDocument {
   savedContent: string
   /** Over READ_ONLY_DOC_CHARS: shown in the preview only, never edited, kept in the browser or put in Recent. */
   readOnly?: boolean
+  /** How the opened file was written (CRLF, byte-order mark): Export writes it back that way. None: LF, no BOM. */
+  format?: FileFormat
 }
 
 const PERSIST_DELAY = 300
@@ -174,14 +176,14 @@ export function useMarkdownFile() {
         return false
       }
       try {
-        const content = await readFileAsText(file)
+        const { text: content, format } = await readFileAsText(file)
         if (looksBinary(content)) {
           setError('error.notText')
           return false
         }
         flushCurrent()
         const readOnly = content.length > READ_ONLY_DOC_CHARS
-        setDocument({ id: idFor(file.name, content), filename: file.name, content, savedContent: content, ...(readOnly && { readOnly }) })
+        setDocument({ id: idFor(file.name, content), filename: file.name, content, savedContent: content, ...(readOnly && { readOnly }), ...(format && { format }) })
         setError(null)
         return true
       } catch {
@@ -222,11 +224,13 @@ export function useMarkdownFile() {
 
   const openFromHistory = useCallback((entry: HistoryEntry) => {
     flushCurrent()
+    const format = readFileFormat(entry.format)
     setDocument({
       id: entry.id,
       filename: entry.filename,
       content: entry.content,
       savedContent: entry.savedContent,
+      ...(format && { format }),
     })
     setError(null)
   }, [flushCurrent])

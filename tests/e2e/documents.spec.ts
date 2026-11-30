@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { focused, newDocument, openSample, openStoredInPreview, palette, storedRecent, stubPrint } from './helpers'
 
 test('two tabs on different documents keep both in Recent (the pre-launch blocker)', async ({ context, page }) => {
@@ -268,4 +269,48 @@ test('a diagram just below the screen is drawn before it’s scrolled to, then s
   await expect(page.locator('textarea')).toBeVisible()
   expect(await page.locator('.mermaid-skeleton').count()).toBe(0)
   await expect(block.locator('.doc-diagram-mermaid svg')).toHaveCount(1)
+})
+
+test('a CRLF file with a byte-order mark exports as it was written — also what was typed, and after a reload', async ({ page }) => {
+  await page.goto('/')
+  const doc = ['# Guide', '', 'First line.', ''].join('\r\n')
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Open a .md file' }).click()])
+  await chooser.setFiles({ name: 'guide.md', mimeType: 'text/markdown', buffer: Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(doc)]) })
+  await page.locator('header').getByRole('button', { name: 'Edit', exact: true }).click()
+  const editor = page.locator('textarea')
+  await expect(editor).toHaveValue('# Guide\n\nFirst line.\n') // inside the app, plain LF
+  await editor.evaluate((ta: HTMLTextAreaElement) => ta.setSelectionRange(ta.value.length, ta.value.length))
+  await page.keyboard.type('Second line.')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Third.')
+
+  const exported = async () => {
+    await page.keyboard.press('ControlOrMeta+s')
+    await expect(page.getByText('The download keeps the opened file’s Windows line endings (CRLF) and byte-order mark (BOM).')).toBeVisible()
+    const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')])
+    return readFileSync((await download.path())!)
+  }
+  const expected = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('# Guide\r\n\r\nFirst line.\r\nSecond line.\r\nThird.')])
+  expect(await exported()).toEqual(expected)
+  // Kept with the document: after a reload, the same file.
+  await page.reload()
+  await expect(page.locator('.markdown-body h1')).toHaveText('Guide')
+  expect(await exported()).toEqual(expected)
+  // And with its entry in Recent: closed, then reopened from there.
+  await page.getByRole('button', { name: 'Close document' }).click()
+  await page.getByText('guide.md').first().click()
+  await expect(page.locator('.markdown-body h1')).toHaveText('Guide')
+  expect(await exported()).toEqual(expected)
+})
+
+test('a plain LF file exports as LF, and the Export panel says nothing about line endings', async ({ page }) => {
+  await page.goto('/')
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Open a .md file' }).click()])
+  await chooser.setFiles({ name: 'plain.md', mimeType: 'text/markdown', buffer: Buffer.from('# Plain\n\ntext\n') })
+  await expect(page.locator('.markdown-body h1')).toHaveText('Plain')
+  await page.keyboard.press('ControlOrMeta+s')
+  await expect(page.locator('#export-name')).toHaveValue('plain.md')
+  await expect(page.getByText(/line endings|byte-order mark/)).toHaveCount(0)
+  const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')])
+  expect(readFileSync((await download.path())!, 'utf8')).toBe('# Plain\n\ntext\n')
 })

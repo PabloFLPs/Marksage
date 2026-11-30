@@ -2063,3 +2063,26 @@ Pablo's call (2026-11-30): keep ELK — he prefers the right angles. Dagre stays
 
 The perf test (`typing on a 400-section document`) fails at 4 workers on 2 CPUs: it measures key latency, and
 four browsers on two cores is not the machine its budget is for. Not a flake; left as is.
+
+## 51. Export keeps a file's line endings and byte-order mark (2026-11-30)
+
+Since 3.55.4 (§46) text is LF from the moment it comes in — the editor reports LF only, and CRLF broke the line
+numbers. The cost: a Windows user's CRLF file came back LF from Export, and in a repository that keeps CRLF, git
+showed every line changed. Pablo's go: keep it, small.
+
+- **What's noted** (`lib/file.ts`): `readFileAsText` returns `{ text, format }`. `format.crlf` when most line breaks
+  are CRLF (a mixed file goes with the majority; a tie and a lone CR stay LF); `format.bom` when the file started
+  with a byte-order mark — UTF-8's, or UTF-16's (TextDecoder drops both). No format at all for a plain file.
+- **Where it lives**: on the document (`MarkdownDocument.format`), so it goes into `marksage:doc` and Recent entries
+  with it; read back through `readFileFormat` (anything but `true` flags is no format). Pasted text, a new
+  document and the sample have none.
+- **Where it's used**: only the `.md` download (`downloadMarkdown` → `withFileFormat`: `\n` → `\r\n`, then the
+  BOM). What was typed gets CRLF too. Copy Markdown, print / PDF and Review notes' Copy for AI stay LF.
+- **Said where it happens**: the Export panel's hint adds one line — "The download keeps the opened file's Windows
+  line endings (CRLF) and byte-order mark (BOM)" (or either), EN + PT-BR. Nothing shows for a plain file.
+- **Not kept**: the encoding. Windows-1252 and UTF-16 files export as UTF-8 (a UTF-16 one with the BOM, which still
+  tells Windows tools it's Unicode) — as before.
+
+Tests: unit (detection, majority, UTF-8 / UTF-16 / Windows-1252, the round trip, a stored format checked); E2E (a
+CRLF + BOM file, a line typed, exported byte for byte; again after a reload and from Recent; a plain file exports
+LF and the panel says nothing).

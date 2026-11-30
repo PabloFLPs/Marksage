@@ -246,7 +246,7 @@ export default function App() {
     (name: string) => {
       if (!document) return
       if (name !== document.filename) renameDocument(name)
-      downloadMarkdown(name, document.content)
+      downloadMarkdown(name, document.content, document.format)
       markSaved()
     },
     [document, renameDocument, markSaved],
@@ -450,6 +450,7 @@ export default function App() {
         exportOpen={exportOpen && hasDocument}
         onExportOpenChange={setExportOpen}
         exportName={exportName}
+        exportFormat={document?.format}
         onExport={handleExport}
         onPrintPdf={handlePrintPdf}
         onRename={renameDocument}

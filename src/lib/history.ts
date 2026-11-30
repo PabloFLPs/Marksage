@@ -3,7 +3,7 @@
  * Capped by count and size so it never crowds out the current document.
  */
 
-import { unixLineEndings } from './file'
+import { unixLineEndings, type FileFormat } from './file'
 import { isWiped } from './storage'
 
 export interface HistoryEntry {
@@ -12,6 +12,8 @@ export interface HistoryEntry {
   content: string
   savedContent: string
   updatedAt: number
+  /** How the file it came from was written — reopened from Recent, Export still writes it that way (lib/file.ts). */
+  format?: FileFormat
 }
 
 export const HISTORY_KEY = 'marksage:history'

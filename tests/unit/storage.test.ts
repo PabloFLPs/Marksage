@@ -25,6 +25,16 @@ describe('the open document', () => {
     expect(storage.loadDocument()).toMatchObject({ content: '# G\n\nx', savedContent: '# G\n\nx' })
   })
 
+  it('keeps how its file was written (CRLF, byte-order mark) — Export writes it back that way after a reload', async () => {
+    const { vi } = await import('vitest')
+    vi.resetModules() // a fresh module: an earlier test ran "Delete all", which stops writes until a reload
+    const storage = await import('../../src/lib/storage')
+    storage.saveDocument({ id: '1', filename: 'g.md', content: '# G', savedContent: '# G', format: { crlf: true, bom: true } })
+    expect(storage.loadDocument()).toMatchObject({ format: { crlf: true, bom: true } })
+    localStorage.setItem('marksage:doc', JSON.stringify({ id: '1', filename: 'g.md', content: '# G', format: { crlf: 'yes' } }))
+    expect(storage.loadDocument()).not.toHaveProperty('format')
+  })
+
   it('stores savedContent only when it differs, and reads both back', async () => {
     const { vi } = await import('vitest')
     vi.resetModules()

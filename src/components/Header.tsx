@@ -24,6 +24,7 @@ import { CollapseX } from './motion'
 import { HistoryMenu } from './HistoryMenu'
 import { MoreMenu } from './MoreMenu'
 import type { HistoryEntry } from '../lib/history'
+import type { FileFormat } from '../lib/file'
 import type { AssistMode } from '../assist/types'
 import type { EngineStatus } from '../assist/useSmartAssist'
 
@@ -41,6 +42,8 @@ interface HeaderProps {
   exportOpen: boolean
   onExportOpenChange: (open: boolean) => void
   exportName: string
+  /** How the opened file was written: the Export panel says it's kept. */
+  exportFormat?: FileFormat
   onExport: (name: string) => void
   /** Export → Save as PDF: the print dialog, under this name. */
   onPrintPdf: (name: string) => void
@@ -97,6 +100,7 @@ export function Header({
   exportOpen,
   onExportOpenChange,
   exportName,
+  exportFormat,
   onExport,
   onPrintPdf,
   onRename,
@@ -258,7 +262,7 @@ export function Header({
         )}
 
         <CollapseX show={hasDocument && !showingAbout} gap={compact ? 6 : 8}>
-          <ExportMenu open={exportOpen} onOpenChange={onExportOpenChange} defaultName={exportName} onExport={onExport} onPrintPdf={onPrintPdf} compact={compact} />
+          <ExportMenu open={exportOpen} onOpenChange={onExportOpenChange} defaultName={exportName} format={exportFormat} onExport={onExport} onPrintPdf={onPrintPdf} compact={compact} />
         </CollapseX>
 
         <HistoryMenu

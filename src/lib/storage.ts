@@ -1,10 +1,12 @@
-import { unixLineEndings } from './file'
+import { readFileFormat, unixLineEndings, type FileFormat } from './file'
 
 export interface StoredDocument {
   id?: string
   filename: string | null
   content: string
   savedContent: string
+  /** How the file it came from was written — Export writes it back that way (lib/file.ts). */
+  format?: FileFormat
 }
 
 const DOC_KEY = 'marksage:doc'
@@ -19,12 +21,14 @@ export function loadDocument(): StoredDocument | null {
     const isEmptyUntitled =
       parsed.content === '' && !parsed.filename && !parsed.savedContent
     if (isEmptyUntitled) return null
+    const format = readFileFormat(parsed.format)
     return {
       id: typeof parsed.id === 'string' ? parsed.id : undefined,
       filename: typeof parsed.filename === 'string' ? parsed.filename : null,
       // Documents kept before 2026-11-27 may hold CRLF (lib/file.ts `unixLineEndings`).
       content: unixLineEndings(parsed.content),
       savedContent: unixLineEndings(typeof parsed.savedContent === 'string' ? parsed.savedContent : parsed.content),
+      ...(format && { format }),
     }
   } catch {
     return null

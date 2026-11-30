@@ -65,8 +65,8 @@ on the models that didn't ship are mine.
 - **Mermaid diagrams** — a ` ```mermaid ` block is drawn as its diagram (Mermaid loads the first time a document has
   one, ~650 KB), with a Diagram / Code switch; a diagram with a mistake shows its code and Mermaid's reason
 - **Recent documents** — up to 15, kept in this browser, searchable (`⌘/Ctrl ⇧ H`); in the menu, `1`–`9` open one
-- **Close document** — the ✕ next to its name (phone: the ••• menu; `⌘/Ctrl K` → Start screen) goes back to the
-  start screen; the document stays in Recent
+- **Close document** — the ✕ next to its name (phone: the ••• menu) goes back to the start screen; the document
+  stays in Recent
 - **Privacy & storage** — no cookies, accounts or tracking; everything stored is listed on the About page
   (linked from the start screen, `#privacy`), who runs the site, and removable with one click
 - **Rename** by clicking the name in the header; **Export** asks for the file name first (the document's name, or
@@ -76,8 +76,8 @@ on the models that didn't ship are mine.
   its name, **Copy Markdown**, and one icon per Outline tab (Outline, Document, Suggestions): a click opens the panel
   there, a second one closes it; while the bar is on screen, the header's Outline button steps aside
 - **Line numbers** in the editor (they follow wrapped lines; the caret's line is brighter)
-- **Autosave** (also on reload, tab close or app switch — nothing typed is lost), export `.md`, copy Markdown;
-  the footer shows lines, words, characters and file size
+- **Autosave** (also on reload, tab close or app switch), export `.md` (with the opened file's CRLF and
+  BOM), copy Markdown; the footer shows lines, words, characters and file size
 - **English and Português (BR)** — auto-detected, switchable on the About page, remembered
 - **Command palette** (`⌘/Ctrl K`) — every action of the current screen and the recent documents, searchable in
   English or Portuguese, with or without accents, typos forgiven; the best match comes first. Filler words (*the*,

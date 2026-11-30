@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Download, FileText, X } from 'lucide-react'
 import { Presence } from './motion'
-import { baseNameLength, normalizeFilename } from '../lib/file'
+import { baseNameLength, normalizeFilename, type FileFormat } from '../lib/file'
 import { useKeyStyle } from '../hooks/useKeyStyle'
 import { shortcut } from '../lib/keyStyle'
 import { useI18n } from '../hooks/useI18n'
@@ -12,6 +12,8 @@ interface ExportMenuProps {
   onOpenChange: (open: boolean) => void
   /** Prefilled name: the document's name, or one suggested from its first heading. */
   defaultName: string
+  /** How the opened file was written (CRLF, byte-order mark): the download keeps it, and the panel says so. */
+  format?: FileFormat
   /** Download under this (normalized) name — which also becomes the document's name. */
   onExport: (name: string) => void
   /** Save as PDF: the print dialog on the rendered document (lib/printCopy.ts), under this name — which also becomes
@@ -29,7 +31,7 @@ interface ExportMenuProps {
 
 /** How long the button says "Downloaded" (same as Copy's "Copied"). */
 const DONE_MS = 1600
-export function ExportMenu({ open, onOpenChange, defaultName, onExport, onPrintPdf, compact = false }: ExportMenuProps) {
+export function ExportMenu({ open, onOpenChange, defaultName, format, onExport, onPrintPdf, compact = false }: ExportMenuProps) {
   const { t } = useI18n()
   const { keyStyle } = useKeyStyle()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -177,7 +179,10 @@ export function ExportMenu({ open, onOpenChange, defaultName, onExport, onPrintP
             <FileText className="h-3.5 w-3.5" />
             {t('export.pdf')}
           </button>
-          <p className="mt-2 text-[11px] leading-4 text-ink-muted dark:text-dark-ink-muted">{t('export.hint')}</p>
+          <p className="mt-2 text-[11px] leading-4 text-ink-muted dark:text-dark-ink-muted">
+            {t('export.hint')}
+            {format && <> {t(format.crlf && format.bom ? 'export.keepsBoth' : format.crlf ? 'export.keepsCrlf' : 'export.keepsBom')}</>}
+          </p>
         </form>
       </Presence>
     </div>
