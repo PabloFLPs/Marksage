@@ -2032,3 +2032,33 @@ after it could leave Enter on a stale row); where focus was is read in a layout 
 the palette's own input once the first keystroke had focused it, and closing would send focus back there).
 Unit test: a layout effect after the palette records the input's value on the reopening commit — `'about'` before
 the fix, `''` now. The E2E test: 120 runs at 6 workers, all pass (1–2 in 40 failed before).
+
+### The Mermaid tests — the setup raced, not the diagrams
+
+At 6 workers, 12 of 45 runs of the diagram tests failed, three ways:
+
+- **`boundingBox()` returned null** (the test added in §48). It measured paragraphs right after Edit → Preview;
+  the switch replaces the preview's elements ~0.3 s after the click, and under load the locator still found the
+  editor's preview as it went away.
+- **The diagram was on screen.** The measurement was right (23 paragraphs); the Preview was scrolled to 503 px.
+  `fill()` leaves the caret at the end, the editor scrolls there ~0.5–1.6 s later, its preview follows, and the
+  Preview opens where the editor was — correct behaviour, and whether it happened before the click was the race.
+  Scrolling the editor back to the top first didn't settle it: that late scroll could still come after.
+- **`newDocument`'s caret check ran out of time** — one `evaluate`, right when Mermaid's first load has the page
+  busy. Long tasks after the text lands: ≤ 110 ms alone, up to 2.9 s at 6 workers; the poll's single evaluate
+  never came back within 5 s.
+
+Fix: diagram tests don't go through the editor. `openStoredInPreview` (tests/e2e/helpers.ts) stores the document
+(`marksage:doc`) and reloads: desktop opens it in the Preview, at the top, nothing drawn, no editor — the state
+these tests mean. The below-the-fold test measures its ten paragraphs that way too, in the same tab (the reload
+starts afresh; the second tab is gone). The diagram test opens the editor only to type its fix. 90 runs of the
+three Mermaid tests at 6 workers, all pass.
+
+**Found on the way — Mermaid 12 lays out every flowchart with ELK.** Its default config is `layout: "elk"`, so the
+first diagram downloads and compiles `elk-*.js`, 1.46 MB of the ~2.2 MB Mermaid fetches. With `layout: 'dagre'`:
+first diagram ~930 → ~320 ms, its long tasks ~155 → ~50 ms, the JS fetched ~1.7 MB → under 0.4 MB. Edges then
+curve (the `curve: 'basis'` set here) instead of ELK's right angles. A change to how every diagram looks, so it's
+Pablo's call; not done.
+
+The perf test (`typing on a 400-section document`) fails at 4 workers on 2 CPUs: it measures key latency, and
+four browsers on two cores is not the machine its budget is for. Not a flake; left as is.

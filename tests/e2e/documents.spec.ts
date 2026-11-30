@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { focused, newDocument, openSample, palette, storedRecent, stubPrint } from './helpers'
+import { focused, newDocument, openSample, openStoredInPreview, palette, storedRecent, stubPrint } from './helpers'
 
 test('two tabs on different documents keep both in Recent (the pre-launch blocker)', async ({ context, page }) => {
   await page.goto('/')
@@ -222,8 +222,7 @@ for (const lines of [250, 700]) {
 }
 
 test('a mermaid block draws its diagram, its code a click away; one with a mistake shows the code and why', async ({ page }) => {
-  await page.goto('/')
-  await newDocument(
+  await openStoredInPreview(
     page,
     ['# Diagrams', '', '```mermaid', 'flowchart LR', '  A[Write] --> B[Preview]', '```', '', '```mermaid', 'flowchart LR', '  A --> B -->', '```', ''].join('\n'),
   )
@@ -239,6 +238,7 @@ test('a mermaid block draws its diagram, its code a click away; one with a mista
   await expect(bad.getByRole('note')).toContainText('Mermaid couldn’t draw this diagram — Parse error on line 3')
   await expect(bad.locator('pre')).toContainText('A --> B -->')
   // Fixed in the editor, it draws once the text rests.
+  await page.locator('header').getByRole('button', { name: 'Edit', exact: true }).click()
   await page.locator('textarea').evaluate((ta: HTMLTextAreaElement) => {
     const at = ta.value.indexOf('B -->') + 5
     ta.focus()
@@ -251,20 +251,14 @@ test('a mermaid block draws its diagram, its code a click away; one with a mista
 
 test('a diagram just below the screen is drawn before it’s scrolled to, then shows at once when the preview mounts again', async ({ page }) => {
   // One-line paragraphs down to ~300 px below the fold: off screen, within the 600 px margin. Their height differs by
-  // browser (a fixed 44 px each put the diagram on screen in Firefox, CI 2026-11-29), so it's measured first, in
-  // another tab — in this one the editor's preview would draw the diagram before the test looks.
+  // browser (a fixed 44 px each put the diagram on screen in Firefox, CI 2026-11-29), so it's measured first, on ten
+  // of them; the reload that opens the real document starts the page afresh.
   const paragraphs = (n: number) => Array.from({ length: n }, (_, i) => `Paragraph ${i + 1}.\n`)
-  const probe = await page.context().newPage()
-  await probe.goto('/')
-  await newDocument(probe, ['# Below the fold', '', ...paragraphs(10)].join('\n'))
-  await probe.locator('header').getByRole('button', { name: 'Preview', exact: true }).click()
-  const at = (p: string) => probe.getByRole('paragraph').filter({ hasText: new RegExp(`^${p}$`) }).boundingBox()
+  await openStoredInPreview(page, ['# Below the fold', '', ...paragraphs(10)].join('\n'))
+  const at = (p: string) => page.getByRole('paragraph').filter({ hasText: new RegExp(`^${p}$`) }).boundingBox()
   const [first, tenth] = await Promise.all([at('Paragraph 1.'), at('Paragraph 10.')])
-  await probe.close()
   const count = Math.ceil(((page.viewportSize()?.height ?? 720) + 300 - first!.y) / ((tenth!.y - first!.y) / 9))
-  await page.goto('/')
-  await newDocument(page, ['# Below the fold', '', ...paragraphs(count), '```mermaid', 'flowchart LR', '  A --> B', '```', ''].join('\n'))
-  await page.locator('header').getByRole('button', { name: 'Preview', exact: true }).click()
+  await openStoredInPreview(page, ['# Below the fold', '', ...paragraphs(count), '```mermaid', 'flowchart LR', '  A --> B', '```', ''].join('\n'))
   const block = page.locator('.mermaid-block')
   // Not on screen, but within 600 px of it: drawn already (the margin used to never apply — drawn only once visible).
   await expect(block.locator('.doc-diagram-mermaid svg')).toHaveCount(1, { timeout: 30_000 })

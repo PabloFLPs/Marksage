@@ -21,6 +21,22 @@ export async function newDocument(page: Page, text: string) {
     .toBe(true)
 }
 
+/**
+ * Opens `content` the way a returning visit does: stored in this browser, loaded straight into the Preview (desktop),
+ * at the top, with no editor and nothing drawn yet. Diagram tests start here (2026-11-30, Implementation Context §50).
+ * Through the editor they raced: `newDocument`'s caret check runs while Mermaid's first load keeps the page busy, and
+ * under load it ran out of time; and `fill()` leaves the editor at its end, which it scrolls to a moment later, so
+ * Edit → Preview sometimes opened the Preview scrolled to the end — or measured a paragraph in the editor's preview
+ * just as that pane went away (no box).
+ */
+export async function openStoredInPreview(page: Page, content: string) {
+  await page.goto('/')
+  await page.evaluate((c) => localStorage.setItem('marksage:doc', JSON.stringify({ id: 'stored', filename: 'stored.md', content: c })), content)
+  await page.reload()
+  await expect(page.locator('.markdown-body')).toBeVisible()
+  await expect(page.locator('textarea')).toHaveCount(0)
+}
+
 /** Runs a command palette entry, found by typing `query`. */
 export async function palette(page: Page, query: string) {
   await page.keyboard.press('ControlOrMeta+k')
