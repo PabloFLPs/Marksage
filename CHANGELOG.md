@@ -8,7 +8,8 @@ app’s `#story` page and `IMPLEMENTATION-CONTEXT.md`. Dates: America/Sao_Paulo.
 
 ## 3.x — Marksage’s own trained code-language model ships (later the Rules + AI mode)
 
-- **3.57.1** · 2026-11-29 · `(this commit)` · fix(start): the sample, the story and the demo's toggle sit one above the other again
+- **3.57.2** · 2026-11-29 · `(this commit)` · fix(a11y): the demo's current scene reads on its progress fill
+- **3.57.1** · 2026-11-29 · `e86ee18` · fix(start): the sample, the story and the demo's toggle sit one above the other again
 - **3.57.0** · 2026-11-29 · `ea1bc7c` · feat(notes): review notes on sections, and Copy for AI — one precise edit request
 - **3.56.0** · 2026-11-29 · `2ce6b28` · feat(start): a Smart Assist demo on the start screen, played with the app's own components
 - **3.55.4** · 2026-11-29 · `84f94a1` · fix(files): Windows line endings open as plain LF, so line numbers don't stack

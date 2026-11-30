@@ -1963,3 +1963,15 @@ read-only documents.
   the exact prompt in EN, section text and fences, PT-BR, storage and pruning); E2E (`review-notes.spec.ts`: add,
   edit, delete, reload, never in the document; Copy for AI and both options, read from the clipboard; a renamed
   heading → orphan → Attach to…; the palette's add and copy; a document removed from Recent takes its notes).
+
+## 48. The cross-browser run after 3.57.1 (2026-11-29)
+
+CI's WebKit / Firefox / iPhone job failed on the 3.56–3.57 work (13 failed, 2 flaky). None of those engines can
+be downloaded in the cloud sandbox these sessions run in, so each fix was reasoned from the log and verified in
+Chromium; CI is the check for the other two.
+
+- **A real contrast failure** (`fix(a11y)`). WebKit's axe scan of the palette flagged the demo's current scene
+  button behind it: its label (accent) on the scene's 10 % accent progress fill is 4.50 : 1 with the blue icon —
+  axe rounds it under 4.5 depending on the fill — and 3.96 : 1 with sunset. Chromium's scan never flagged it (12
+  runs in a row). The current label is accent-strong now (5.83 : 1 blue, 5.20 : 1 sunset; dark mode was already
+  5.8+).

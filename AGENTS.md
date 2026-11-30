@@ -57,7 +57,7 @@ src/
                           one by one, one easing (iOS's sheet curve); on the text the header leaves the frame, on the
                           Assist button the document fades out, under the menu it dims. Scene buttons (found in the
                           script: a new `step` gets one, with `demo.stepN` / `demo.sceneN`) start a scene and fill as it
-                          plays; Replay restarts the current one. `inert` + one sr-only line; plays only on screen;
+                          plays (the current label is accent-strong: accent is under 4.5 : 1 on its fill); Replay restarts the current one. `inert` + one sr-only line; plays only on screen;
                           Pause (WCAG 2.2.2); reduced motion = the last frame + Play
     PageLoad.tsx          <PageLoading> + <PageLoadBoundary> (Try again / Back) for lazily loaded pages
     motion.tsx            <Presence> (exit animations) and <CollapseX> (toolbar width collapse)

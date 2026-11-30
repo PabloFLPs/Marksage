@@ -473,7 +473,9 @@ export default function HomeDemo() {
                 onClick={() => playScene(sc.step)}
                 className={`tap relative overflow-hidden rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                   current
-                    ? 'border-accent/40 text-accent dark:border-dark-accent/40 dark:text-dark-accent'
+                    ? // accent-strong: on the 10 % fill the accent is 4.50 : 1 (blue) and 3.96 : 1 (sunset) — WebKit's axe
+                      // scan caught it, CI 2026-11-29.
+                      'border-accent/40 text-accent-strong dark:border-dark-accent/40 dark:text-dark-accent'
                     : 'border-line text-ink-muted hover:border-accent/40 hover:text-accent dark:border-dark-line dark:text-dark-ink-muted dark:hover:text-dark-accent'
                 }`}
               >
