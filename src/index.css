@@ -385,7 +385,14 @@ body {
   color: #ff7b72;
 }
 
+/* Tables (2026-11-30, Implementation Context §52): headers aligned with their column (browsers centre <th>; a column
+   marked :--: or --: keeps its alignment — it's an inline style), cells top-aligned and tighter, light striping, and
+   a shadow at an edge while the table scrolls sideways (a narrow pane, a phone). The shadows are the table's own
+   background — scroll-fixed shadows under content-fixed covers that hide them at either end — so the cells'
+   backgrounds are translucent, letting them show through. */
 .markdown-body table {
+  --table-cover: var(--color-surface);
+  --table-shadow: rgb(0 0 0 / 0.14);
   display: block;
   width: max-content;
   max-width: 100%;
@@ -393,25 +400,44 @@ body {
   border-collapse: collapse;
   margin: 0 0 1em;
   font-size: 0.925em;
+  background:
+    linear-gradient(to right, var(--table-cover) 30%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--table-cover) 30%, transparent) right / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--table-shadow), transparent) left / 0.75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--table-shadow), transparent) right / 0.75rem 100% no-repeat scroll;
 }
 
 .markdown-body th,
 .markdown-body td {
-  padding: 0.45em 0.9em;
+  padding: 0.4em 0.75em;
+  line-height: 1.5;
+  vertical-align: top;
   border: 1px solid var(--color-line);
 }
 
 .markdown-body th {
   font-weight: 600;
-  background: var(--color-surface-soft);
+  text-align: left;
+  vertical-align: bottom;
+  background: color-mix(in srgb, var(--color-ink) 2%, transparent);
+}
+.markdown-body tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--color-ink) 1.5%, transparent);
 }
 
+.dark .markdown-body table {
+  --table-cover: var(--color-dark-surface);
+  --table-shadow: rgb(0 0 0 / 0.55);
+}
 .dark .markdown-body th,
 .dark .markdown-body td {
   border-color: var(--color-dark-line);
 }
 .dark .markdown-body th {
-  background: var(--color-dark-surface-soft);
+  background: color-mix(in srgb, var(--color-dark-ink) 4%, transparent);
+}
+.dark .markdown-body tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--color-dark-ink) 2.5%, transparent);
 }
 
 .markdown-body img {

@@ -317,3 +317,13 @@ test('a plain LF file exports as LF, and the Export panel says nothing about lin
   const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')])
   expect(readFileSync((await download.path())!, 'utf8')).toBe('# Plain\n\ntext\n')
 })
+
+test('tables: headers follow their column, cells start at the top, and a table that scrolls sideways has an edge shadow', async ({ page }) => {
+  await openStoredInPreview(page, ['# Tables', '', '| Plain | Centre | Right |', '|---|:--:|--:|', '| a<br>b | c | d |', ''].join('\n'))
+  const align = await page.locator('.markdown-body th').evaluateAll((ths) => ths.map((th) => getComputedStyle(th).textAlign))
+  expect(align).toEqual(['left', 'center', 'right'])
+  expect(await page.locator('.markdown-body td').first().evaluate((td) => getComputedStyle(td).verticalAlign)).toBe('top')
+  // The shadows are the table's own background (scroll-fixed, under content-fixed covers).
+  const bg = await page.locator('.markdown-body table').evaluate((t) => getComputedStyle(t).backgroundImage)
+  expect(bg.match(/radial-gradient/g)).toHaveLength(2)
+})

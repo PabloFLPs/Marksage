@@ -8,6 +8,7 @@ app’s `#story` page and `IMPLEMENTATION-CONTEXT.md`. Dates: America/Sao_Paulo.
 
 ## 3.x — Marksage’s own trained code-language model ships (later the Rules + AI mode)
 
+- **3.58.1** · 2026-11-30 · `(this commit)` · fix(preview): tables read in rows — headers over their column, tighter top-aligned cells, and a shadow where one scrolls
 - **3.58.0** · 2026-11-30 · `674c3c7` · feat(export): an opened file downloads as it was written — its CRLF line endings and byte-order mark
 - **3.57.4** · 2026-11-30 · `9b1ccb6` · fix(palette): a reopened palette starts empty, so a quick query isn't lost and Enter runs it
 - **3.57.3** · 2026-11-30 · `dd42504` · fix(start): boxes and buttons on the start screen line up on two widths

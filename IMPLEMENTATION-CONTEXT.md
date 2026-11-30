@@ -2092,3 +2092,21 @@ name field had focus (it takes it a frame after the panel shows), so no download
 field's focus, as the older Export test waits for its selection. Firefox's axe scan of the start screen caught
 `.demo-headline` mid-fade: the scan waits for animations to end, but the demo plays on and a new headline can start
 fading while axe measures — the test pauses the demo first.
+
+## 52. The Document tab on an AI-written study guide (2026-11-30)
+
+Pablo's 617-line AWS study guide (written by an AI: 50 sections, 24 tables, ~35 bare links, no code) got
+"Technical documentation · Hardest section: Exam facts (very hard) · Nothing stands out". Investigated with the
+docs check's own analysis and in the app; four fixes, one commit each, and one limit recorded for later.
+
+### Tables in the preview
+
+Browsers centre a `<th>` with no alignment, so headers sat centred over left-aligned columns; rows were tall
+(line-height 1.7, generous padding, middle-aligned); on a phone a wide table scrolled with no sign of it.
+
+- Headers align left (a column marked `:--:` / `--:` keeps its inline `text-align`), and bottom-align over
+  wrapped neighbours; cells are top-aligned, `0.4em 0.75em`, line-height 1.5; even rows striped lightly.
+- A table that scrolls sideways shows a shadow at the edge with more to see — the CSS-only scroll-shadow
+  technique on the table's own background (scroll-fixed shadows under content-fixed covers in the page colour), so
+  the header and stripe backgrounds are translucent ink (2 % / 1.5 %, dark 4 % / 2.5 %) to let them show through.
+- On the guide, its 24 tables together are 14 % shorter (12,081 → 10,412 px in a laptop's split view).
