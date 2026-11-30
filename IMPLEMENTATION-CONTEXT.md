@@ -1825,3 +1825,18 @@ production build, Long Animation Frames and a CPU profile), not guessed:
   here); a fresh drawing fades in; a block whose drawing is cached starts drawn (no loading box for a frame when
   the preview mounts again). E2E: a diagram 1.25 screens down is drawn before it's scrolled to (failed before), and
   comes back without a loading box when the editor opens.
+
+## 46. Line numbers off their lines (2026-11-26 → 27)
+
+Pablo opened a 617-line study guide (written by an AI, saved with Windows line endings) and saw the editor's line
+numbers drawn over each other ("blurred": 106 over 108) and rows away from their lines; changing the page zoom moved
+them. Two causes, both reproduced before fixing — neither showed on the documents used so far:
+
+- **Classic scrollbars at a page zoom** (`fix(editor)`). The number mirror took the textarea's width from
+  `clientWidth`, which rounds to whole pixels. A classic scrollbar (Windows; macOS with a mouse) doesn't scale with
+  the page zoom, so at 110 % or 125 % it's a fraction of a CSS pixel wide, and so is the text box: the mirror came out
+  up to half a pixel off, a line that just fit wrapped in one and not the other, and every number after it sat rows
+  away. Playwright hides scrollbars by default, so no test had one. Now the editor's ResizeObserver gives the mirror
+  the textarea's content box + padding, fractions kept, and `editorLineTops` (suggestion scrolling, Outline jumps,
+  scroll sync) uses the same width (`textBoxWidth`). E2E (`line-numbers.spec.ts`): classic scrollbar, 125 %, widths
+  1100–1400 px every 3 px — the mirror and the textarea as tall at each; failed at 1148 px before.

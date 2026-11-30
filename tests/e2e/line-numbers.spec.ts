@@ -1,0 +1,47 @@
+import { expect, test } from '@playwright/test'
+import { newDocument } from './helpers'
+
+// Classic scrollbars (Windows, or macOS with a mouse) at a page zoom: the scrollbar is a fraction of a CSS pixel wide,
+// so the textarea's text box is too. The line-number mirror was laid out at `clientWidth`, which rounds — up to half
+// a pixel off, enough for lines that just fit to wrap in one and not the other, and every number from there on sat
+// rows away from its line (reported 2026-11-26 on a 617-line study guide). Playwright hides scrollbars by default.
+test.use({ deviceScaleFactor: 1.25, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } })
+
+/** Paragraphs of every length from a few words to several rows, a markdown table and a list. */
+function wrappingDocument(): string {
+  const words = ['scope', 'designing', 'AWS', 'pipelines', 'a', 'governance', 'to', 'CI/CD', 'models,', 'of']
+  const lines: string[] = []
+  for (let n = 1; n <= 160; n++) {
+    lines.push(Array.from({ length: n }, (_, i) => words[(i * 7 + n) % words.length]).join(' '))
+    if (n % 5 === 0) lines.push('', `| ${'cell '.repeat(n % 23)}| ${n}% | **${'bold '.repeat(n % 7)}** |`, '')
+  }
+  return lines.join('\n')
+}
+
+test('line numbers stay on their lines at any width, with a classic scrollbar at 125 % zoom', async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 900 })
+  await page.goto('/')
+  await newDocument(page, wrappingDocument())
+  const editor = page.locator('textarea')
+  await expect.poll(() => editor.evaluate((ta: HTMLTextAreaElement) => ta.offsetWidth - ta.clientWidth)).toBeGreaterThan(0) // a classic scrollbar
+  const misplaced: number[] = []
+  for (let width = 1100; width <= 1400; width += 3) {
+    await page.setViewportSize({ width, height: 900 })
+    // The mirror wraps like the textarea when both are as tall (rows are 28 px; the textarea's extra bottom padding
+    // under the suggestion bar left out).
+    const same = await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const ta = document.querySelector('textarea')!
+          const mirror = document.querySelector<HTMLElement>('.line-mirror')!
+          const extra = parseFloat(getComputedStyle(ta).paddingBottom) - parseFloat(getComputedStyle(mirror).paddingBottom)
+          return ta.scrollHeight - extra === mirror.scrollHeight
+        }),
+        { timeout: 2_000 },
+      )
+      .toBe(true)
+      .then(() => true, () => false)
+    if (!same) misplaced.push(width)
+  }
+  expect(misplaced).toEqual([])
+})

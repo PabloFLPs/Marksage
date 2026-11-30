@@ -37,6 +37,9 @@ src/
                           The caret line (brighter number): read `selectionStart` once per frame — it costs O(text).
                           Sizes (the mirror's width, `--scroll-max`) are read in ResizeObserver callbacks, after the
                           browser's layout — never in layout effects, where each read forced a layout of the whole screen.
+                          The mirror's width is the textarea's content box + padding, to the fraction of a pixel (also for
+                          `editorLineTops`, via `textBoxWidth`) — never `clientWidth`, which rounds: with a classic scrollbar
+                          at a page zoom the numbers drifted rows off their lines (`tests/e2e/line-numbers.spec.ts`).
     EmptyState.tsx        start screen (<main>, the page's h1): tagline + one line on what Marksage is, Try it on a sample
                           document (lib/sampleDocument) and the story link, then Open / Paste / Start writing, Privacy link
     PageLoad.tsx          <PageLoading> + <PageLoadBoundary> (Try again / Back) for lazily loaded pages

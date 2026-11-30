@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useI18n } from '../hooks/useI18n'
-import { editorLineTops } from '../lib/scrollSync'
+import { editorLineTops, setTextBoxWidth } from '../lib/scrollSync'
 import type { ClipboardEventHandler, CSSProperties, KeyboardEventHandler, ReactEventHandler, ReactNode, RefObject } from 'react'
 
 interface MarkdownEditorProps {
@@ -121,8 +121,11 @@ function LineNumbers({ value, textareaRef }: { value: string; textareaRef: RefOb
   // layout, so reading sizes there is free. Read in layout effects (as before 3.54.1), each read forced a layout of
   // the whole screen on top of the one the browser does anyway: opening the editor on a 600-line document spent
   // ~100 ms of its first frame on them, and the slide-in stuttered.
-  // - The mirror's width = the textarea's text box (clientWidth leaves out a classic scrollbar; a scrollbar that
-  //   appears or goes away as the text grows changes the text box, so the observer sees it too).
+  // - The mirror's width = the textarea's text box: its content box (which leaves out a classic scrollbar; one that
+  //   appears or goes away as the text grows changes it, so the observer sees it too) plus the padding, to the
+  //   fraction of a pixel. It was `clientWidth`, which rounds: with a classic scrollbar at a page zoom (110 %,
+  //   125 %…) the scrollbar is a fraction of a pixel wide, the mirror came out up to half a pixel off, lines that
+  //   just fit wrapped in one and not the other, and from there every number sat rows away from its line.
   // - The scroll-driven animation maps 0–100 % of the scroll to 0…-max px: keep max current (typing changes the
   //   height — the input listener; the suggestion bar adds bottom padding and resizing changes both — the observer;
   //   text changed from outside, e.g. another tab's save — the effect on `text`, after the paint).
@@ -132,8 +135,15 @@ function LineNumbers({ value, textareaRef }: { value: string; textareaRef: RefOb
     const ta = textareaRef.current
     const mirror = mirrorRef.current
     if (!ta || !mirror) return
-    const ro = new ResizeObserver(() => {
-      if (mirror.offsetWidth !== ta.clientWidth) mirror.style.width = `${ta.clientWidth}px`
+    let width = -1
+    const ro = new ResizeObserver(([entry]) => {
+      const cs = window.getComputedStyle(ta)
+      const w = entry.contentBoxSize[0].inlineSize + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
+      if (w !== width) {
+        width = w
+        mirror.style.width = `${w}px`
+        setTextBoxWidth(ta, w)
+      }
       updateScrollMax(ta, mirror)
     })
     ro.observe(ta)

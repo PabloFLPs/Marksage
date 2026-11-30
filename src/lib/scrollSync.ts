@@ -51,9 +51,20 @@ export function previewAnchors(container: HTMLElement): Anchor[] {
 
 let mirrorCache: { key: string; tops: number[] } | null = null
 
+/**
+ * The textarea's text box (padding box minus a classic scrollbar), to the fraction of a pixel — kept by the editor's
+ * ResizeObserver. `clientWidth` rounds to whole pixels, and at a page zoom a classic scrollbar is a fraction of a pixel
+ * wide (it doesn't scale with the zoom): a copy laid out at `clientWidth` came out up to half a pixel off, so lines
+ * that just fit wrapped in one and not the other, and the line numbers drifted off their lines.
+ */
+const textBoxWidths = new WeakMap<HTMLTextAreaElement, number>()
+export const setTextBoxWidth = (ta: HTMLTextAreaElement, width: number) => textBoxWidths.set(ta, width)
+export const textBoxWidth = (ta: HTMLTextAreaElement) => textBoxWidths.get(ta) ?? ta.clientWidth
+
 /** Pixel top of every source line inside the textarea (soft-wrap aware). */
 export function editorLineTops(ta: HTMLTextAreaElement): number[] {
-  const key = `${ta.clientWidth}|${ta.value.length}|${ta.value}`
+  const width = textBoxWidth(ta)
+  const key = `${width}|${ta.value.length}|${ta.value}`
   if (mirrorCache?.key === key) return mirrorCache.tops
 
   const cs = getComputedStyle(ta)
@@ -68,7 +79,7 @@ export function editorLineTops(ta: HTMLTextAreaElement): number[] {
     visibility: 'hidden',
     left: '-99999px',
     top: '0',
-    width: `${ta.clientWidth}px`,
+    width: `${width}px`,
     whiteSpace: 'pre-wrap',
     overflowWrap: 'break-word',
     wordBreak: 'normal',
